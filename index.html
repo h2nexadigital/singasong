@@ -3688,7 +3688,7 @@
       let targetUrl;
       if (source === 'ug') {
         targetUrl = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' +
-          encodeURIComponent(q) + '&order=rating_desc';
+          encodeURIComponent(q);
       } else if (source === 'chordtela') {
         targetUrl = 'https://www.google.com/search?q=' + encodeURIComponent('site:chordtela.com ' + q);
       } else {
