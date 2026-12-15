@@ -760,15 +760,18 @@
   }
 
   .chord-toolbar {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
-    flex-wrap: wrap;
   }
 
   .chord-toolbar .btn-sm {
-    flex: 1;
-    min-width: 54px;
+    min-width: 0;
+    padding: 7px 4px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .chord-fallback-box {
@@ -1605,7 +1608,7 @@
           <div id="chordToolbar" class="chord-toolbar hidden">
             <button id="btnTransposeDown" type="button" class="btn btn-sm btn-ghost" title="Turunkan nada 1 semitone">-1</button>
             <button id="btnTransposeUp" type="button" class="btn btn-sm btn-ghost" title="Naikkan nada 1 semitone">+1</button>
-            <button id="btnToggleChords" type="button" class="btn btn-sm btn-secondary">Sembunyikan</button>
+            <button id="btnToggleChords" type="button" class="btn btn-sm btn-secondary" title="Sembunyikan atau tampilkan chord">Hide</button>
             <button id="btnClearChords" type="button" class="btn btn-sm btn-ghost" title="Hapus chord lagu ini">Hapus</button>
           </div>
         </div>
@@ -3381,7 +3384,7 @@
     state.showChords = true;
     dom.chordFallbackBox.classList.add('hidden');
     dom.chordPasteInput.value = '';
-    dom.btnToggleChords.textContent = 'Sembunyikan';
+    dom.btnToggleChords.textContent = 'Hide';
 
     const parsed = LrcParser.parse(track.syncedLyrics, track.plainLyrics);
     state.lines = parsed.lines;
@@ -3586,7 +3589,7 @@
       dom.chordToolbar.classList.remove('hidden');
       dom.chordFallbackBox.classList.add('hidden');
       dom.chordStatusText.textContent = 'Berhasil memasang chord pada ' + count + ' baris lirik.';
-      dom.btnToggleChords.textContent = 'Sembunyikan';
+      dom.btnToggleChords.textContent = 'Hide';
 
       const firstLyricIdx = SyncController.getFirstLyricIndex();
       state.activeLineIndex = -1;
@@ -3599,7 +3602,7 @@
       const q = (state.currentTrack.artist ? state.currentTrack.artist + ' ' : '') + state.currentTrack.title;
       const ugUrl = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' +
         encodeURIComponent(q.trim()) +
-        '&type=300&order=rating_desc';
+        '&type=Chords&order=rating_desc';
       window.open(ugUrl, '_blank', 'noopener');
     });
 
@@ -3650,7 +3653,7 @@
 
     dom.btnToggleChords.addEventListener('click', function () {
       state.showChords = !state.showChords;
-      dom.btnToggleChords.textContent = state.showChords ? 'Sembunyikan' : 'Tampilkan';
+      dom.btnToggleChords.textContent = state.showChords ? 'Hide' : 'Show';
       rerenderChordsKeepLine();
     });
 
