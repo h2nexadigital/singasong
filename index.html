@@ -1052,6 +1052,50 @@
     grid-column: 1 / -1;
   }
 
+  /* Tabbed Control Card (Ide 1) */
+  .tabbed-controls {
+    gap: 12px;
+  }
+
+  .control-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgba(6, 10, 20, 0.72);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 8px 6px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-smooth), color var(--transition-smooth), border-color var(--transition-smooth);
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(59, 130, 246, 0.22));
+    border-color: rgba(0, 240, 255, 0.38);
+    color: var(--accent-cyan);
+  }
+
+  .tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
   /* Karaoke Mode */
   body.karaoke-mode .app-shell {
     max-width: 100%;
@@ -1492,10 +1536,17 @@
         </div>
       </section>
 
-      <!-- 3. Right Panel: Microphone & AI Sync Controls -->
+      <!-- 3. Right Panel: Tabbed Microphone, Sync & Chord Controls -->
       <aside id="controlsPanel" class="panel controls-panel" aria-label="Kontrol Mikrofon dan Sinkronisasi">
-        <!-- Microphone Card -->
-        <div class="control-card mic-card">
+        <div class="control-card tabbed-controls">
+          <div class="control-tabs" role="tablist" aria-label="Menu Kontrol">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="mic">Mikrofon</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sync">Sinkron</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="chord">Chord</button>
+          </div>
+
+          <!-- Tab 1: Microphone -->
+          <div class="tab-panel" role="tabpanel" data-tab-panel="mic">
           <div class="card-header">
             <h3>Mikrofon &amp; Deteksi Suara</h3>
             <span id="micStatusBadge" class="status-pill status-off">
@@ -1536,8 +1587,8 @@
           </div>
         </div>
 
-        <!-- AI Sync & Manual Controls Card -->
-        <div class="control-card sync-card">
+          <!-- Tab 2: Sync Controls -->
+          <div class="tab-panel hidden" role="tabpanel" data-tab-panel="sync">
           <div class="card-header">
             <h3>Kontrol Sinkronisasi</h3>
           </div>
@@ -1578,8 +1629,8 @@
           </div>
         </div>
 
-        <!-- Chord Gitar (Ultimate Guitar + Clipboard) Card -->
-        <div class="control-card chord-card">
+          <!-- Tab 3: Chord Gitar -->
+          <div class="tab-panel hidden" role="tabpanel" data-tab-panel="chord">
           <div class="card-header">
             <h3>Chord Gitar</h3>
             <span id="chordStatusBadge" class="badge badge-muted hidden">Tersimpan</span>
@@ -1614,6 +1665,7 @@
             <button id="btnTransposeUp" type="button" class="btn btn-sm btn-ghost" title="Naikkan nada 1 semitone">+1</button>
             <button id="btnToggleChords" type="button" class="btn btn-sm btn-secondary" title="Sembunyikan atau tampilkan chord">Hide</button>
             <button id="btnClearChords" type="button" class="btn btn-sm btn-ghost" title="Hapus chord lagu ini">Hapus</button>
+          </div>
           </div>
         </div>
       </aside>
@@ -3554,6 +3606,23 @@
     dom.btnPlayTimer.addEventListener('click', SyncController.toggleTimer);
     dom.seekSlider.addEventListener('input', function () {
       SyncController.seekTo(Number(dom.seekSlider.value));
+    });
+
+    // Tabbed control panel switching (Ide 1)
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(function (b) {
+          const active = b.dataset.tab === target;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        tabPanels.forEach(function (p) {
+          p.classList.toggle('hidden', p.dataset.tabPanel !== target);
+        });
+      });
     });
 
     // Mic & Sync controls
