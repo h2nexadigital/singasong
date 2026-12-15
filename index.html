@@ -1636,8 +1636,17 @@
             <span id="chordStatusBadge" class="badge badge-muted hidden">Tersimpan</span>
           </div>
 
+          <div class="select-row">
+            <label for="chordSourceSelect">Sumber Cari Chord</label>
+            <select id="chordSourceSelect" class="select-input">
+              <option value="google" selected>Google (Semua Situs)</option>
+              <option value="chordtela">ChordTela</option>
+              <option value="ug">Ultimate Guitar</option>
+            </select>
+          </div>
+
           <div class="manual-controls-grid">
-            <button id="btnSearchChord" type="button" class="btn btn-secondary" disabled title="Buka pencarian chord di Ultimate Guitar">
+            <button id="btnSearchChord" type="button" class="btn btn-secondary" disabled title="Buka pencarian chord di tab baru">
               Cari Chord
             </button>
             <button id="btnPasteChord" type="button" class="btn btn-primary" disabled title="Tempel chord otomatis dari Clipboard">
@@ -1766,6 +1775,7 @@
     btnResetSync: document.getElementById('btnResetSync'),
 
     chordStatusBadge: document.getElementById('chordStatusBadge'),
+    chordSourceSelect: document.getElementById('chordSourceSelect'),
     btnSearchChord: document.getElementById('btnSearchChord'),
     btnPasteChord: document.getElementById('btnPasteChord'),
     chordStatusText: document.getElementById('chordStatusText'),
@@ -3673,11 +3683,18 @@
 
     dom.btnSearchChord.addEventListener('click', function () {
       if (!state.currentTrack) return;
-      const q = (state.currentTrack.artist ? state.currentTrack.artist + ' ' : '') + state.currentTrack.title;
-      const ugUrl = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' +
-        encodeURIComponent(q.trim()) +
-        '&type=Chords&order=rating_desc';
-      window.open(ugUrl, '_blank', 'noopener');
+      const q = ((state.currentTrack.artist ? state.currentTrack.artist + ' ' : '') + state.currentTrack.title).trim();
+      const source = dom.chordSourceSelect ? dom.chordSourceSelect.value : 'google';
+      let targetUrl;
+      if (source === 'ug') {
+        targetUrl = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' +
+          encodeURIComponent(q) + '&order=rating_desc';
+      } else if (source === 'chordtela') {
+        targetUrl = 'https://www.google.com/search?q=' + encodeURIComponent('site:chordtela.com ' + q);
+      } else {
+        targetUrl = 'https://www.google.com/search?q=' + encodeURIComponent('chord ' + q);
+      }
+      window.open(targetUrl, '_blank', 'noopener');
     });
 
     dom.btnPasteChord.addEventListener('click', async function () {
