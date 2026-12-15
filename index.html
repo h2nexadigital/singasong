@@ -1919,15 +1919,30 @@
           message: 'Masukkan URL Web App Code.gs terlebih dahulu di panel Chord AI (Groq).'
         };
       }
+      if (!/^https:\/\/script\.google\.com\/.*\/exec(\?.*)?$/i.test(gasUrl)) {
+        throw {
+          errorType: 'INVALID_GAS_URL',
+          message: 'URL Web App harus berakhiran /exec (bukan /dev atau /edit). Salin ulang dari menu Deploy -> Web app.'
+        };
+      }
       if (!navigator.onLine) {
         throw { errorType: 'OFFLINE', message: 'Tidak ada koneksi internet.' };
       }
 
-      const res = await fetch(gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
+      let res;
+      try {
+        res = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (fetchErr) {
+        throw {
+          errorType: 'FETCH_BLOCKED',
+          message: 'Gagal terhubung ke Apps Script (Failed to fetch). Pastikan di Apps Script: Deploy -> Who has access diatur ke "Anyone / Siapa saja" (bukan "Only myself"), sudah deploy New version setelah update Code.gs, dan URL berakhiran /exec.'
+        };
+      }
 
       if (!res.ok) {
         throw { errorType: 'HTTP_ERROR', message: 'Server Apps Script mengembalikan status ' + res.status + '.' };
