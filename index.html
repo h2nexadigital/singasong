@@ -1960,13 +1960,21 @@
       if (!key) return;
       try {
         const saved = [];
+        const prepended = [];
         for (let i = 0; i < lines.length; i++) {
-          if (lines[i].chordPro) {
-            saved.push({ index: i, chordPro: lines[i].chordPro });
+          if (lines[i].isPrepended) {
+            prepended.push({
+              text: lines[i].text,
+              normText: lines[i].normText,
+              words: lines[i].words,
+              chordPro: lines[i].chordPro || ''
+            });
+          } else if (lines[i].chordPro) {
+            saved.push({ text: lines[i].text, chordPro: lines[i].chordPro });
           }
         }
-        if (saved.length > 0) {
-          localStorage.setItem(key, JSON.stringify({ chords: saved, savedAt: Date.now() }));
+        if (saved.length > 0 || prepended.length > 0) {
+          localStorage.setItem(key, JSON.stringify({ prepended: prepended, chords: saved, savedAt: Date.now() }));
         }
       } catch (e) {}
     },
@@ -1978,14 +1986,38 @@
         const raw = localStorage.getItem(key);
         if (!raw) return 0;
         const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.chords)) return 0;
+        if (!parsed) return 0;
         let count = 0;
-        parsed.chords.forEach(function (item) {
-          if (item && typeof item.index === 'number' && lines[item.index] && item.chordPro) {
-            lines[item.index].chordPro = item.chordPro;
+
+        if (Array.isArray(parsed.chords)) {
+          let cursor = 0;
+          parsed.chords.forEach(function (item) {
+            if (!item || !item.chordPro) return;
+            for (let i = cursor; i < lines.length; i++) {
+              if (lines[i].text === item.text) {
+                lines[i].chordPro = item.chordPro;
+                cursor = i + 1;
+                count++;
+                return;
+              }
+            }
+          });
+        }
+
+        if (Array.isArray(parsed.prepended) && parsed.prepended.length > 0) {
+          for (let p = parsed.prepended.length - 1; p >= 0; p--) {
+            const pr = parsed.prepended[p];
+            lines.unshift({
+              timeSec: null,
+              text: pr.text,
+              normText: pr.normText || '',
+              words: Array.isArray(pr.words) ? pr.words : [],
+              chordPro: pr.chordPro || '',
+              isPrepended: true
+            });
             count++;
           }
-        });
+        }
         return count;
       } catch (e) {
         return 0;
@@ -2006,13 +2038,30 @@
       const tokens = trimmed.replace(/\|/g, ' ').split(/\s+/).filter(Boolean);
       if (tokens.length === 0) return false;
       let chordHits = 0;
+      let relevant = 0;
       for (let i = 0; i < tokens.length; i++) {
         const cleanTok = tokens[i].replace(/^[(\[]+|[)\],.]+$/g, '');
+        if (/^(x\d+|\d+x|n\.?c\.?)$/i.test(cleanTok)) continue;
+        relevant++;
         if (ChordEngine.CHORD_TOKEN_RE.test(cleanTok)) {
           chordHits++;
         }
       }
-      return chordHits >= 1 && (chordHits / tokens.length) >= 0.7;
+      return chordHits >= 1 && relevant > 0 && (chordHits / relevant) >= 0.7;
+    },
+
+    formatChordOnlyLine: function (chordLine) {
+      const tokens = String(chordLine || '').trim().split(/\s+/).filter(Boolean);
+      const parts = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const cleanTok = tokens[i].replace(/^[(\[]+|[)\],.]+$/g, '');
+        if (ChordEngine.CHORD_TOKEN_RE.test(cleanTok)) {
+          parts.push('[' + cleanTok + ']');
+        } else {
+          parts.push(tokens[i]);
+        }
+      }
+      return parts.join('  ');
     },
 
     combineChordAndLyric: function (chordLine, lyricLine) {
@@ -2046,53 +2095,89 @@
 
     /**
      * Parses pasted text (supports Select All from Ultimate Guitar / ChordTela or ChordPro)
-     * and aligns extracted chords to existing LRC lyric lines.
+     * and aligns extracted chords to existing LRC lyric lines, including [Intro] and missing opening lines.
      */
     alignPastedChords: function (rawText, targetLines) {
       const rawRows = String(rawText || '').replace(/\r/g, '').split('\n');
-      const extracted = []; // { normText, words, chordPro }
+      const extracted = []; // { rawText, normText, words, chordPro, isInstrumental }
+      let currentSection = '';
+      const sectionRe = /^\[((?:intro|verse|chorus|outro|bridge|pre-chorus|reff|interlude)[^\]]*)\]$/i;
 
       for (let i = 0; i < rawRows.length; i++) {
         const line = rawRows[i];
         const trimmed = line.trim();
         if (!trimmed) continue;
 
+        const secMatch = trimmed.match(sectionRe);
+        if (secMatch) {
+          currentSection = secMatch[1].trim();
+          continue;
+        }
+
         // ChordPro inline line e.g. "[C]Dari ke[G]jauhan"
-        if (/\[[A-G][^\]]*\]/.test(trimmed) && !/^\[(?:verse|chorus|intro|outro|bridge|pre-chorus|reff|interlude)[^\]]*\]$/i.test(trimmed)) {
+        if (/\[[A-G][^\]]*\]/.test(trimmed)) {
           const plain = trimmed.replace(/\[[^\]]+\]/g, '').trim();
           const norm = LrcParser.normalizeText(plain);
           if (norm) {
-            extracted.push({ normText: norm, words: LrcParser.tokenize(norm), chordPro: trimmed });
+            extracted.push({ rawText: plain, normText: norm, words: LrcParser.tokenize(norm), chordPro: trimmed, isInstrumental: false });
           }
           continue;
         }
 
-        // Standard 2-line format: chord line above lyric line
+        // Standard 2-line format: chord line above lyric line (or instrumental chord line like Intro)
         if (ChordEngine.isChordLine(line)) {
           let nextIdx = i + 1;
           while (nextIdx < rawRows.length && !rawRows[nextIdx].trim()) {
             nextIdx++;
           }
-          if (nextIdx < rawRows.length && !ChordEngine.isChordLine(rawRows[nextIdx])) {
-            const lyricCandidate = rawRows[nextIdx].trim();
+          const nextTrimmed = nextIdx < rawRows.length ? rawRows[nextIdx].trim() : '';
+          const nextIsSection = sectionRe.test(nextTrimmed);
+          const nextIsChord = nextIdx < rawRows.length && ChordEngine.isChordLine(rawRows[nextIdx]);
+
+          if (nextIdx < rawRows.length && !nextIsChord && !nextIsSection) {
+            const lyricCandidate = nextTrimmed;
             const norm = LrcParser.normalizeText(lyricCandidate);
-            if (norm && !/^(verse|chorus|intro|outro|bridge|capo|tuning|chords|strumming|tab|ultimate guitar)/i.test(norm)) {
+            if (norm && !/^(capo|tuning|chords|strumming|tab|ultimate guitar|difficulty|key)/i.test(norm)) {
               extracted.push({
+                rawText: lyricCandidate,
                 normText: norm,
                 words: LrcParser.tokenize(norm),
-                chordPro: ChordEngine.combineChordAndLyric(line, lyricCandidate)
+                chordPro: ChordEngine.combineChordAndLyric(line, lyricCandidate),
+                isInstrumental: false
               });
               i = nextIdx;
+              continue;
             }
+          }
+
+          // Instrumental chord line (e.g. [Intro] C G/B Fmaj7 (x2))
+          if (currentSection) {
+            const label = '[' + currentSection + ']';
+            extracted.push({
+              rawText: label,
+              normText: '',
+              words: [],
+              chordPro: ChordEngine.formatChordOnlyLine(line) + '  ' + label,
+              isInstrumental: true
+            });
           }
         }
       }
 
       if (extracted.length === 0) return 0;
 
+      // Remove any previously prepended lines before re-aligning
+      for (let r = targetLines.length - 1; r >= 0; r--) {
+        if (targetLines[r].isPrepended) {
+          targetLines.splice(r, 1);
+        }
+      }
+
       // Align extracted chorded lines sequentially onto targetLines
       let matchedCount = 0;
       let searchFrom = 0;
+      let firstMatchedExtIdx = -1;
+      let firstMatchedTargetIdx = -1;
 
       for (let t = 0; t < targetLines.length; t++) {
         const target = targetLines[t];
@@ -2104,6 +2189,7 @@
 
         for (let e = searchFrom; e < limit; e++) {
           const ext = extracted[e];
+          if (ext.isInstrumental || ext.words.length === 0) continue;
           const lcs = LyricMatcher.lcsLength(target.words, ext.words);
           const ratio = lcs / Math.max(target.words.length, ext.words.length);
           if (ratio > bestScore) {
@@ -2112,10 +2198,11 @@
           }
         }
 
-        // Fallback full scan if sequential window missed (e.g. skipped intro/chorus)
+        // Fallback full scan if sequential window missed
         if (bestScore < 0.55) {
           for (let e2 = 0; e2 < extracted.length; e2++) {
             const ext2 = extracted[e2];
+            if (ext2.isInstrumental || ext2.words.length === 0) continue;
             const lcs2 = LyricMatcher.lcsLength(target.words, ext2.words);
             const ratio2 = lcs2 / Math.max(target.words.length, ext2.words.length);
             if (ratio2 > bestScore) {
@@ -2128,9 +2215,34 @@
         if (bestExtIdx !== -1 && bestScore >= 0.50) {
           target.chordPro = extracted[bestExtIdx].chordPro;
           matchedCount++;
+          if (firstMatchedExtIdx === -1) {
+            firstMatchedExtIdx = bestExtIdx;
+            firstMatchedTargetIdx = t;
+          }
           if (bestExtIdx >= searchFrom) {
             searchFrom = bestExtIdx + 1;
           }
+        }
+      }
+
+      // Prepend Intro & any opening lyric lines that appeared before the first matched LRC line
+      if (firstMatchedExtIdx > 0 && firstMatchedTargetIdx === 0) {
+        const toPrepend = [];
+        const startSlice = Math.max(0, firstMatchedExtIdx - 6);
+        for (let p = startSlice; p < firstMatchedExtIdx; p++) {
+          const extItem = extracted[p];
+          toPrepend.push({
+            timeSec: null,
+            text: extItem.rawText,
+            normText: extItem.normText,
+            words: extItem.words,
+            chordPro: extItem.chordPro,
+            isPrepended: true
+          });
+          matchedCount++;
+        }
+        for (let q = toPrepend.length - 1; q >= 0; q--) {
+          targetLines.unshift(toPrepend[q]);
         }
       }
 
