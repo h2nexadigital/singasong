@@ -1,0 +1,3411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LyricSync AI — Smart Karaoke &amp; Lyrics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+  :root {
+    --bg-deep: #060a14;
+    --bg-navy: #0b1120;
+    --bg-card: #11182c;
+    --bg-card-elevated: #162038;
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-cyan: rgba(0, 240, 255, 0.35);
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --lyrics-inactive: #7487a6;
+
+    --accent-cyan: #00f0ff;
+    --accent-cyan-dim: rgba(0, 240, 255, 0.14);
+    --accent-blue: #3b82f6;
+    --accent-blue-dim: rgba(59, 130, 246, 0.18);
+    --danger: #ef4444;
+    --success: #10b981;
+    --warning: #f59e0b;
+
+    --radius-card: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --transition-smooth: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: radial-gradient(circle at 18% 12%, #101c3a 0%, var(--bg-navy) 45%, var(--bg-deep) 100%);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Poppins', 'Inter', sans-serif;
+    margin: 0;
+  }
+
+  button,
+  input,
+  select {
+    font-family: inherit;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 14px 18px 18px;
+    gap: 14px;
+  }
+
+  /* Header */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background: rgba(17, 24, 44, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    color: #04101f;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+    flex-shrink: 0;
+  }
+
+  .brand-icon svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .brand-text h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .accent-text {
+    color: var(--accent-cyan);
+  }
+
+  .brand-subtitle {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Status Pills & Badges */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.7);
+  }
+
+  .status-pill .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .status-online .dot {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
+
+  .status-offline {
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+  }
+
+  .status-offline .dot {
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+  }
+
+  .status-listening {
+    border-color: var(--border-cyan);
+    color: var(--accent-cyan);
+    background: var(--accent-cyan-dim);
+  }
+
+  .status-listening .dot {
+    background: var(--accent-cyan);
+    box-shadow: 0 0 10px var(--accent-cyan);
+    animation: pulseDot 1.3s infinite ease-in-out;
+  }
+
+  .status-off .dot {
+    background: var(--text-muted);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge-muted {
+    background: rgba(148, 163, 184, 0.12);
+    color: var(--text-secondary);
+  }
+
+  .badge-cyan {
+    background: var(--accent-cyan-dim);
+    color: var(--accent-cyan);
+    border: 1px solid rgba(0, 240, 255, 0.28);
+  }
+
+  .badge-blue {
+    background: var(--accent-blue-dim);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+  }
+
+  /* Global Alert */
+  .global-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fee2e2;
+  }
+
+  .global-alert.alert-warning {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fef3c7;
+  }
+
+  .alert-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .alert-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .alert-text strong {
+    display: block;
+    font-size: 0.88rem;
+  }
+
+  .alert-text p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    opacity: 0.92;
+  }
+
+  .alert-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 10px 15px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform var(--transition-smooth), background var(--transition-smooth), box-shadow var(--transition-smooth), border-color var(--transition-smooth);
+    color: var(--text-primary);
+    background: var(--bg-card-elevated);
+  }
+
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    color: #03101e;
+    box-shadow: 0 4px 18px rgba(0, 240, 255, 0.25);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 6px 22px rgba(0, 240, 255, 0.4);
+  }
+
+  .btn-secondary {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(59, 130, 246, 0.32);
+    color: #dbeafe;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: rgba(59, 130, 246, 0.24);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border-subtle);
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--text-primary);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  .btn-sm {
+    padding: 7px 11px;
+    font-size: 0.8rem;
+    border-radius: 10px;
+  }
+
+  .btn-icon {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0 6px;
+    line-height: 1;
+  }
+
+  .btn-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    color: #03101e;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform var(--transition-smooth), box-shadow var(--transition-smooth);
+  }
+
+  .btn-circle:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Desktop 3-Column Workspace */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr) 310px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+    height: calc(100vh - 102px);
+    max-height: calc(100vh - 102px);
+  }
+
+  .player-panel {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .panel {
+    background: rgba(17, 24, 44, 0.82);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px 10px;
+    gap: 8px;
+  }
+
+  .panel-header h2,
+  .card-header h3 {
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+
+  /* Sidebar Search */
+  .search-box {
+    display: flex;
+    gap: 8px;
+    padding: 0 16px 10px;
+  }
+
+  .search-input-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--bg-navy);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 0 10px;
+    transition: border-color var(--transition-smooth);
+  }
+
+  .search-input-wrap:focus-within {
+    border-color: var(--accent-cyan);
+  }
+
+  .search-icon {
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .search-input-wrap input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    padding: 10px 8px;
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .search-input-wrap input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .btn-search {
+    padding: 10px 14px;
+    flex-shrink: 0;
+  }
+
+  .search-status {
+    padding: 0 16px 8px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    min-height: 20px;
+  }
+
+  .search-results {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .result-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: rgba(11, 17, 32, 0.72);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color var(--transition-smooth), background var(--transition-smooth), transform var(--transition-smooth);
+  }
+
+  .result-item:hover {
+    border-color: rgba(0, 240, 255, 0.4);
+    background: rgba(22, 32, 56, 0.85);
+    transform: translateY(-1px);
+  }
+
+  .result-item.active {
+    border-color: var(--accent-cyan);
+    background: rgba(0, 240, 255, 0.08);
+  }
+
+  .result-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .result-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+
+  .result-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .result-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Center Player & Lyrics Viewer */
+  .now-playing-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(11, 17, 32, 0.55);
+  }
+
+  .track-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .track-art {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.18), rgba(59, 130, 246, 0.25));
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    color: var(--accent-cyan);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .track-info {
+    min-width: 0;
+  }
+
+  .track-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track-artist {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Timestamp Bar */
+  .timestamp-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(6, 10, 20, 0.45);
+  }
+
+  .progress-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .time-label {
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    min-width: 38px;
+  }
+
+  #seekSlider {
+    flex: 1;
+    accent-color: var(--accent-cyan);
+    cursor: pointer;
+    height: 5px;
+  }
+
+  #seekSlider:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  /* Lyrics Stage & Viewport */
+  .lyrics-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .lyrics-viewport {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 240, 255, 0.4) rgba(255, 255, 255, 0.06);
+    padding: 28vh 54px 28vh 20px;
+    mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+  }
+
+  .lyrics-scroll-controls {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 12;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 16px;
+    background: rgba(11, 17, 32, 0.82);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  .btn-scroll-side {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(22, 32, 56, 0.9);
+    color: var(--text-primary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: background var(--transition-smooth), border-color var(--transition-smooth), color var(--transition-smooth);
+  }
+
+  .btn-scroll-side:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+    background: rgba(0, 240, 255, 0.12);
+  }
+
+  .btn-scroll-center {
+    color: var(--accent-cyan);
+    border-color: rgba(0, 240, 255, 0.35);
+  }
+
+  .lyrics-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .lyric-line {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-family: 'Poppins', 'Inter', sans-serif;
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--lyrics-inactive);
+    opacity: 0.65;
+    cursor: pointer;
+    transition: color var(--transition-smooth), transform var(--transition-smooth), opacity var(--transition-smooth), text-shadow var(--transition-smooth), background var(--transition-smooth);
+    user-select: none;
+  }
+
+  .lyric-line.has-chords {
+    line-height: 1.35;
+    padding-top: 12px;
+  }
+
+  .chord-inline-wrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 0 2px;
+  }
+
+  .chord-seg {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chord-tag {
+    font-family: 'Inter', monospace;
+    font-size: 0.72em;
+    font-weight: 700;
+    color: #fbbf24;
+    line-height: 1.15;
+    min-height: 1.15em;
+    margin-bottom: 2px;
+    text-shadow: none;
+  }
+
+  .lyric-line.active .chord-tag {
+    color: #fde047;
+    text-shadow: 0 0 10px rgba(253, 224, 71, 0.45);
+  }
+
+  .chord-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .chord-toolbar .btn-sm {
+    flex: 1;
+    min-width: 54px;
+  }
+
+  .lyric-line:hover {
+    opacity: 0.92;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .lyric-line.past {
+    opacity: 0.45;
+  }
+
+  .lyric-line.active {
+    color: var(--accent-cyan);
+    opacity: 1;
+    font-weight: 700;
+    transform: scale(1.06);
+    text-shadow: 0 0 22px rgba(0, 240, 255, 0.55);
+    background: rgba(0, 240, 255, 0.07);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+  }
+
+  .lyric-timestamp {
+    display: inline-block;
+    font-family: 'Inter', monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .lyric-line.active .lyric-timestamp {
+    color: rgba(0, 240, 255, 0.8);
+  }
+
+  /* Empty States */
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-secondary);
+  }
+
+  .lyrics-empty {
+    padding: 40px 16px;
+  }
+
+  .empty-glow {
+    font-size: 2.5rem;
+    color: var(--accent-cyan);
+    text-shadow: 0 0 20px rgba(0, 240, 255, 0.45);
+    margin-bottom: 10px;
+  }
+
+  .empty-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .empty-desc {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  /* Right Panel Controls */
+  .controls-panel {
+    padding: 14px;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  .control-card {
+    background: rgba(11, 17, 32, 0.72);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .btn-mic {
+    width: 100%;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(59, 130, 246, 0.18));
+    border: 1px solid rgba(0, 240, 255, 0.38);
+    color: var(--accent-cyan);
+  }
+
+  .btn-mic.active {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    border-color: rgba(239, 68, 68, 0.6);
+    color: #fff;
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.35);
+  }
+
+  /* Audio Meter */
+  .audio-meter-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .meter-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+  }
+
+  .meter-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+    transition: width 80ms linear;
+  }
+
+  /* Transcript Box */
+  .transcript-box {
+    background: rgba(6, 10, 20, 0.65);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .transcript-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .transcript-text {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-primary);
+    min-height: 38px;
+    max-height: 76px;
+    overflow-y: auto;
+    word-break: break-word;
+  }
+
+  /* Toggle Switch */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .toggle-title {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .toggle-desc {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background-color: rgba(148, 163, 184, 0.28);
+    border-radius: 999px;
+    transition: background-color var(--transition-smooth);
+  }
+
+  .slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: transform var(--transition-smooth);
+  }
+
+  .switch input:checked + .slider {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  }
+
+  .switch input:checked + .slider::before {
+    transform: translateX(20px);
+  }
+
+  .select-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .select-row label {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+
+  .select-input {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+  }
+
+  .manual-controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-full {
+    grid-column: 1 / -1;
+  }
+
+  /* Karaoke Mode */
+  body.karaoke-mode .app-shell {
+    max-width: 100%;
+    padding: 0;
+    height: 100vh;
+  }
+
+  body.karaoke-mode .app-header,
+  body.karaoke-mode .sidebar-panel,
+  body.karaoke-mode .controls-panel,
+  body.karaoke-mode .global-alert {
+    display: none !important;
+  }
+
+  body.karaoke-mode .workspace-grid {
+    grid-template-columns: 1fr;
+    height: 100vh;
+  }
+
+  body.karaoke-mode .player-panel {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    z-index: 40;
+    border-radius: 0;
+    border: none;
+    background: radial-gradient(circle at 50% 35%, #111f42 0%, #050811 100%);
+  }
+
+  body.karaoke-mode .player-panel .lyrics-stage {
+    flex: 1 1 0;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  body.karaoke-mode .player-panel .lyrics-viewport {
+    padding: 34vh 54px 44vh 16px;
+  }
+
+  body.karaoke-mode .lyric-line {
+    font-size: clamp(1.3rem, 2.8vw, 2.2rem);
+    padding: 14px 18px;
+  }
+
+  body.karaoke-mode .lyric-line.active {
+    transform: scale(1.04);
+  }
+
+  .karaoke-floating-bar {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(11, 17, 32, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border-cyan);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  .btn-mic-mini.active {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.6);
+    color: #fca5a5;
+  }
+
+  .mobile-only {
+    display: none;
+  }
+
+  /* Custom Scrollbars */
+  .search-results::-webkit-scrollbar,
+  .lyrics-viewport::-webkit-scrollbar,
+  .controls-panel::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .search-results::-webkit-scrollbar-thumb,
+  .lyrics-viewport::-webkit-scrollbar-thumb,
+  .controls-panel::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.24);
+    border-radius: 999px;
+  }
+
+  /* Animations */
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.6; }
+  }
+
+  /* Responsive Breakpoints (Tablet & Android Mobile) */
+  @media (max-width: 1080px) {
+    .workspace-grid {
+      grid-template-columns: 280px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 72vh) auto;
+      height: auto;
+      min-height: calc(100vh - 102px);
+    }
+
+    .sidebar-panel {
+      height: 68vh;
+      max-height: 68vh;
+    }
+
+    .player-panel {
+      height: auto;
+      max-height: none;
+    }
+
+    .player-panel .lyrics-stage {
+      flex: none;
+      height: 50vh;
+      max-height: 460px;
+      min-height: 260px;
+    }
+
+    .controls-panel {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+
+    .controls-panel .control-card {
+      flex: 1 1 280px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .app-shell {
+      padding: 10px 10px 18px;
+      gap: 10px;
+    }
+
+    .app-header {
+      padding: 8px 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+
+    .brand-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .brand-text h1 {
+      font-size: 0.98rem;
+      white-space: nowrap;
+    }
+
+    .brand-subtitle {
+      display: none;
+    }
+
+    .header-actions {
+      gap: 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .header-actions .btn {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    #networkBadge {
+      padding: 5px 8px;
+      font-size: 0.72rem;
+    }
+
+    #networkBadge .label {
+      display: none;
+    }
+
+    .mobile-only {
+      display: inline-flex;
+    }
+
+    .workspace-grid {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto;
+      height: auto;
+      gap: 12px;
+    }
+
+    /* Order on Mobile: Search/Results -> Player & Lyrics (prioritized) -> Controls */
+    .sidebar-panel {
+      order: 1;
+      max-height: 44vh;
+    }
+
+    .sidebar-panel.mobile-collapsed {
+      display: none;
+    }
+
+    .player-panel {
+      order: 2;
+      height: auto;
+      max-height: none;
+      min-height: 0;
+    }
+
+    .player-panel .lyrics-stage {
+      flex: none;
+      height: 46vh;
+      max-height: 400px;
+      min-height: 240px;
+    }
+
+    .player-panel .lyrics-viewport {
+      padding: 18vh 48px 18vh 12px;
+    }
+
+    .lyrics-scroll-controls {
+      right: 8px;
+      gap: 6px;
+      padding: 5px;
+    }
+
+    .btn-scroll-side {
+      width: 30px;
+      height: 30px;
+      font-size: 0.78rem;
+    }
+
+    .lyric-line {
+      font-size: 1.05rem;
+      padding: 9px 12px;
+    }
+
+    .controls-panel {
+      order: 3;
+      flex-direction: column;
+      padding: 12px;
+    }
+
+    .now-playing-card {
+      padding: 12px 14px;
+      flex-wrap: wrap;
+    }
+
+    .timestamp-bar {
+      padding: 8px 14px;
+      flex-wrap: wrap;
+    }
+
+    .karaoke-floating-bar {
+      width: calc(100% - 20px);
+      justify-content: center;
+      flex-wrap: wrap;
+      border-radius: 18px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>LyricSync <span class="accent-text">AI</span></h1>
+          <span class="brand-subtitle">Smart Karaoke &amp; Live Lyric Sync • v1.2</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="networkBadge" class="status-pill status-online" aria-live="polite">
+          <span class="dot"></span>
+          <span class="label">Online</span>
+        </span>
+        <button id="btnToggleSearchMobile" type="button" class="btn btn-ghost mobile-only" aria-expanded="true" aria-controls="sidebarPanel">
+          Cari Lagu
+        </button>
+        <button id="btnKaraokeMode" type="button" class="btn btn-primary btn-karaoke-top" title="Mode Karaoke Fullscreen">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span>Karaoke</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Global Alert Banner (Offline, Speech API unsupported, Mic denied, API errors) -->
+    <div id="globalAlert" class="global-alert hidden" role="alert" aria-live="assertive">
+      <div class="alert-content">
+        <span id="globalAlertIcon" class="alert-icon" aria-hidden="true">!</span>
+        <div class="alert-text">
+          <strong id="globalAlertTitle">Perhatian</strong>
+          <p id="globalAlertMessage"></p>
+        </div>
+      </div>
+      <div class="alert-actions">
+        <button id="btnAlertRetry" type="button" class="btn btn-sm btn-secondary hidden">Coba Lagi</button>
+        <button id="btnAlertDismiss" type="button" class="btn btn-sm btn-ghost" aria-label="Tutup peringatan">&times;</button>
+      </div>
+    </div>
+
+    <!-- Main 3-Column Workspace -->
+    <main class="workspace-grid">
+      <!-- 1. Left Sidebar: Search & Results -->
+      <aside id="sidebarPanel" class="panel sidebar-panel" aria-label="Pencarian Lagu">
+        <div class="panel-header">
+          <h2>Cari Lagu</h2>
+          <span class="badge badge-muted">LRCLIB + Lyrics.ovh</span>
+        </div>
+
+        <form id="searchForm" class="search-box" role="search">
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Judul lagu atau artis (cth: Tulus - Hati-Hati di Jalan)"
+              autocomplete="off"
+              aria-label="Cari judul lagu atau penyanyi"
+            />
+            <button id="btnClearSearch" type="button" class="btn-icon hidden" aria-label="Hapus pencarian">&times;</button>
+          </div>
+          <button id="btnSearchSubmit" type="submit" class="btn btn-primary btn-search">Cari</button>
+        </form>
+
+        <div id="searchStatus" class="search-status" aria-live="polite"></div>
+
+        <div id="searchResults" class="search-results" role="list">
+          <div class="empty-state">
+            <p class="empty-title">Belum ada pencarian</p>
+            <p class="empty-desc">Ketik judul lagu atau nama penyanyi untuk mencari lirik.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 2. Center Area: Music Player & Lyrics Viewer -->
+      <section id="playerPanel" class="panel player-panel" aria-label="Pemutar dan Penampil Lirik">
+        <!-- Now Playing Card -->
+        <div class="now-playing-card">
+          <div class="track-meta">
+            <div class="track-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </div>
+            <div class="track-info">
+              <h2 id="trackTitle" class="track-title">Pilih lagu untuk memulai</h2>
+              <p id="trackArtist" class="track-artist">Gunakan kolom pencarian untuk mencari lirik</p>
+            </div>
+          </div>
+          <div class="track-badges">
+            <span id="lyricsSourceBadge" class="badge badge-muted hidden">LRCLIB</span>
+            <span id="lyricsTypeBadge" class="badge badge-cyan hidden">LRC Synced</span>
+          </div>
+        </div>
+
+        <!-- Timestamp Progress & Timer Bar -->
+        <div id="timestampBar" class="timestamp-bar">
+          <button id="btnPlayTimer" type="button" class="btn-circle" title="Putar / Jeda Timer LRC" aria-label="Putar atau jeda timer LRC" disabled>
+            <svg id="iconPlay" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg id="iconPause" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16"></rect>
+              <rect x="14" y="4" width="4" height="16"></rect>
+            </svg>
+          </button>
+
+          <div class="progress-wrap">
+            <span id="currentTimeLabel" class="time-label">00:00</span>
+            <input id="seekSlider" type="range" min="0" max="100" value="0" step="0.1" aria-label="Posisi waktu lirik" disabled />
+            <span id="totalTimeLabel" class="time-label">00:00</span>
+          </div>
+
+          <span id="syncModePill" class="badge badge-blue">Siap</span>
+        </div>
+
+        <!-- Lyrics Viewer -->
+        <div class="lyrics-stage">
+          <div id="lyricsViewport" class="lyrics-viewport" tabindex="0" aria-label="Daftar baris lirik">
+            <div id="lyricsContainer" class="lyrics-container">
+              <div class="empty-state lyrics-empty">
+                <div class="empty-glow" aria-hidden="true">&#9835;</div>
+                <p class="empty-title">Lirik akan tampil di sini</p>
+                <p class="empty-desc">Cari lagu di panel pencarian, lalu aktifkan Mikrofon untuk sinkronisasi suara otomatis.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lyrics-scroll-controls" aria-label="Kontrol Scroll Lirik">
+            <button id="btnScrollLyricsUp" type="button" class="btn-scroll-side" title="Scroll Lirik ke Atas" aria-label="Scroll Lirik ke Atas">&#9650;</button>
+            <button id="btnScrollLyricsCenter" type="button" class="btn-scroll-side btn-scroll-center" title="Fokus ke Lirik Aktif" aria-label="Fokus ke Lirik Aktif">&#9678;</button>
+            <button id="btnScrollLyricsDown" type="button" class="btn-scroll-side" title="Scroll Lirik ke Bawah" aria-label="Scroll Lirik ke Bawah">&#9660;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Right Panel: Microphone & AI Sync Controls -->
+      <aside id="controlsPanel" class="panel controls-panel" aria-label="Kontrol Mikrofon dan Sinkronisasi">
+        <!-- Microphone Card -->
+        <div class="control-card mic-card">
+          <div class="card-header">
+            <h3>Mikrofon &amp; Deteksi Suara</h3>
+            <span id="micStatusBadge" class="status-pill status-off">
+              <span class="dot"></span>
+              <span class="label">Mati</span>
+            </span>
+          </div>
+
+          <button id="btnMicToggle" type="button" class="btn btn-mic" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" x2="12" y1="19" y2="22"></line>
+            </svg>
+            <span id="btnMicLabel">Aktifkan Mikrofon</span>
+          </button>
+
+          <!-- Audio Level Meter -->
+          <div class="audio-meter-wrap" aria-label="Indikator aktivitas audio">
+            <div class="meter-header">
+              <span>Aktivitas Audio</span>
+              <span id="audioLevelText">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="audioMeterFill" class="meter-fill"></div>
+            </div>
+          </div>
+
+          <!-- Live Speech Recognition Transcript -->
+          <div class="transcript-box">
+            <div class="transcript-header">
+              <span>Kata Terdeteksi</span>
+              <span id="matchConfidencePill" class="badge badge-muted">Match: -</span>
+            </div>
+            <p id="liveTranscript" class="transcript-text" aria-live="polite">
+              Mikrofon belum aktif.
+            </p>
+          </div>
+        </div>
+
+        <!-- AI Sync & Manual Controls Card -->
+        <div class="control-card sync-card">
+          <div class="card-header">
+            <h3>Kontrol Sinkronisasi</h3>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Auto Sync AI</span>
+              <span class="toggle-desc">Pindah baris otomatis dari suara</span>
+            </div>
+            <label class="switch">
+              <input id="toggleAutoSync" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="select-row">
+            <label for="speechLangSelect">Bahasa Suara</label>
+            <select id="speechLangSelect" class="select-input">
+              <option value="id-ID" selected>Indonesia (id-ID)</option>
+              <option value="en-US">English (en-US)</option>
+              <option value="ms-MY">Melayu (ms-MY)</option>
+              <option value="ja-JP">Japanese (ja-JP)</option>
+              <option value="ko-KR">Korean (ko-KR)</option>
+              <option value="es-ES">Spanish (es-ES)</option>
+            </select>
+          </div>
+
+          <div class="manual-controls-grid">
+            <button id="btnPrevLine" type="button" class="btn btn-secondary" title="Baris Sebelumnya">
+              &larr; Prev Line
+            </button>
+            <button id="btnNextLine" type="button" class="btn btn-secondary" title="Baris Berikutnya">
+              Next Line &rarr;
+            </button>
+            <button id="btnResetSync" type="button" class="btn btn-ghost btn-full" title="Reset posisi lirik ke awal">
+              Reset Sinkronisasi
+            </button>
+          </div>
+        </div>
+
+        <!-- Chord AI (Groq via Code.gs) Card -->
+        <div class="control-card chord-card">
+          <div class="card-header">
+            <h3>Chord AI (Groq)</h3>
+            <span id="chordKeyBadge" class="badge badge-muted hidden">Key: -</span>
+          </div>
+
+          <div class="select-row">
+            <label for="gasUrlInput">URL Web App Code.gs</label>
+            <input
+              id="gasUrlInput"
+              type="url"
+              class="select-input"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              autocomplete="off"
+            />
+          </div>
+
+          <button id="btnGenerateChords" type="button" class="btn btn-secondary btn-full" disabled>
+            Buat Chord AI
+          </button>
+
+          <div id="chordToolbar" class="chord-toolbar hidden">
+            <button id="btnTransposeDown" type="button" class="btn btn-sm btn-ghost" title="Turunkan nada 1 semitone">-1</button>
+            <button id="btnTransposeUp" type="button" class="btn btn-sm btn-ghost" title="Naikkan nada 1 semitone">+1</button>
+            <button id="btnToggleChords" type="button" class="btn btn-sm btn-secondary">Sembunyikan</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Floating Karaoke Mode Controls -->
+    <div id="karaokeFloatingBar" class="karaoke-floating-bar hidden" aria-label="Kontrol Mode Karaoke">
+      <button id="btnKaraokeMic" type="button" class="btn btn-sm btn-mic-mini" aria-pressed="false">
+        Mic: OFF
+      </button>
+      <button id="btnKaraokePrev" type="button" class="btn btn-sm btn-secondary">&larr; Prev</button>
+      <button id="btnKaraokeNext" type="button" class="btn btn-sm btn-secondary">Next &rarr;</button>
+      <button id="btnExitKaraoke" type="button" class="btn btn-sm btn-primary">Keluar Karaoke</button>
+    </div>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+   * 1. STATE & DOM REFERENCES
+   * ========================================================================= */
+  const state = {
+    searchResults: [],
+    currentTrack: null,
+    lines: [], // { timeSec: number|null, text: string, normText: string, words: string[] }
+    hasTimestamps: false,
+    activeLineIndex: -1,
+    autoSyncEnabled: true,
+    micActive: false,
+    karaokeMode: false,
+    timerPlaying: false,
+    timerCurrentSec: 0,
+    timerDurationSec: 0,
+    lastTimerTick: 0,
+    lastAutoJumpAt: 0,
+    lastSpeechMatchAt: 0,
+    userScrollingUntil: 0,
+    recentWords: [],
+    lastRetryAction: null,
+    showChords: true,
+    transposeSemitones: 0,
+    chordKey: ''
+  };
+
+  const dom = {
+    appShell: document.getElementById('appShell'),
+    networkBadge: document.getElementById('networkBadge'),
+    btnToggleSearchMobile: document.getElementById('btnToggleSearchMobile'),
+    btnKaraokeMode: document.getElementById('btnKaraokeMode'),
+
+    globalAlert: document.getElementById('globalAlert'),
+    globalAlertTitle: document.getElementById('globalAlertTitle'),
+    globalAlertMessage: document.getElementById('globalAlertMessage'),
+    btnAlertRetry: document.getElementById('btnAlertRetry'),
+    btnAlertDismiss: document.getElementById('btnAlertDismiss'),
+
+    sidebarPanel: document.getElementById('sidebarPanel'),
+    searchForm: document.getElementById('searchForm'),
+    searchInput: document.getElementById('searchInput'),
+    btnClearSearch: document.getElementById('btnClearSearch'),
+    btnSearchSubmit: document.getElementById('btnSearchSubmit'),
+    searchStatus: document.getElementById('searchStatus'),
+    searchResults: document.getElementById('searchResults'),
+
+    trackTitle: document.getElementById('trackTitle'),
+    trackArtist: document.getElementById('trackArtist'),
+    lyricsSourceBadge: document.getElementById('lyricsSourceBadge'),
+    lyricsTypeBadge: document.getElementById('lyricsTypeBadge'),
+
+    btnPlayTimer: document.getElementById('btnPlayTimer'),
+    iconPlay: document.getElementById('iconPlay'),
+    iconPause: document.getElementById('iconPause'),
+    currentTimeLabel: document.getElementById('currentTimeLabel'),
+    totalTimeLabel: document.getElementById('totalTimeLabel'),
+    seekSlider: document.getElementById('seekSlider'),
+    syncModePill: document.getElementById('syncModePill'),
+
+    lyricsViewport: document.getElementById('lyricsViewport'),
+    lyricsContainer: document.getElementById('lyricsContainer'),
+    btnScrollLyricsUp: document.getElementById('btnScrollLyricsUp'),
+    btnScrollLyricsCenter: document.getElementById('btnScrollLyricsCenter'),
+    btnScrollLyricsDown: document.getElementById('btnScrollLyricsDown'),
+
+    micStatusBadge: document.getElementById('micStatusBadge'),
+    btnMicToggle: document.getElementById('btnMicToggle'),
+    btnMicLabel: document.getElementById('btnMicLabel'),
+    audioLevelText: document.getElementById('audioLevelText'),
+    audioMeterFill: document.getElementById('audioMeterFill'),
+    matchConfidencePill: document.getElementById('matchConfidencePill'),
+    liveTranscript: document.getElementById('liveTranscript'),
+
+    toggleAutoSync: document.getElementById('toggleAutoSync'),
+    speechLangSelect: document.getElementById('speechLangSelect'),
+    btnPrevLine: document.getElementById('btnPrevLine'),
+    btnNextLine: document.getElementById('btnNextLine'),
+    btnResetSync: document.getElementById('btnResetSync'),
+
+    gasUrlInput: document.getElementById('gasUrlInput'),
+    btnGenerateChords: document.getElementById('btnGenerateChords'),
+    chordKeyBadge: document.getElementById('chordKeyBadge'),
+    chordToolbar: document.getElementById('chordToolbar'),
+    btnTransposeDown: document.getElementById('btnTransposeDown'),
+    btnTransposeUp: document.getElementById('btnTransposeUp'),
+    btnToggleChords: document.getElementById('btnToggleChords'),
+
+    karaokeFloatingBar: document.getElementById('karaokeFloatingBar'),
+    btnKaraokeMic: document.getElementById('btnKaraokeMic'),
+    btnKaraokePrev: document.getElementById('btnKaraokePrev'),
+    btnKaraokeNext: document.getElementById('btnKaraokeNext'),
+    btnExitKaraoke: document.getElementById('btnExitKaraoke')
+  };
+
+  /* =========================================================================
+   * 2. UTILITIES & ALERTING
+   * ========================================================================= */
+  function formatTime(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return '00:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function debounce(fn, delayMs) {
+    let timer = null;
+    return function () {
+      const args = arguments;
+      const ctx = this;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        fn.apply(ctx, args);
+      }, delayMs);
+    };
+  }
+
+  function showAlert(title, message, type, retryFn) {
+    dom.globalAlertTitle.textContent = title;
+    dom.globalAlertMessage.textContent = message;
+    dom.globalAlert.classList.remove('hidden', 'alert-warning');
+    if (type === 'warning') {
+      dom.globalAlert.classList.add('alert-warning');
+    }
+    state.lastRetryAction = typeof retryFn === 'function' ? retryFn : null;
+    dom.btnAlertRetry.classList.toggle('hidden', !state.lastRetryAction);
+  }
+
+  function hideAlert() {
+    dom.globalAlert.classList.add('hidden');
+    state.lastRetryAction = null;
+  }
+
+  function updateNetworkStatus() {
+    const online = navigator.onLine;
+    dom.networkBadge.classList.toggle('status-online', online);
+    dom.networkBadge.classList.toggle('status-offline', !online);
+    dom.networkBadge.querySelector('.label').textContent = online ? 'Online' : 'Offline';
+
+    if (!online) {
+      showAlert(
+        'Koneksi Internet Terputus',
+        'Pencarian lagu dan pengambilan lirik memerlukan internet. Lirik yang sudah dimuat tetap bisa digunakan.',
+        'warning'
+      );
+    } else if (dom.globalAlertTitle.textContent === 'Koneksi Internet Terputus') {
+      hideAlert();
+    }
+  }
+
+  /* =========================================================================
+   * 3. GAS BACKEND API CLIENT
+   * ========================================================================= */
+  const ApiClient = {
+    hasGasRuntime: function () {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    },
+
+    runGas: function (fnName) {
+      const args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function (resolve, reject) {
+        if (!navigator.onLine) {
+          reject({ errorType: 'OFFLINE', message: 'Tidak ada koneksi internet.' });
+          return;
+        }
+        const runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(function (err) {
+            reject({
+              errorType: 'GAS_ERROR',
+              message: err && err.message ? err.message : 'Terjadi kesalahan pada server.'
+            });
+          });
+        runner[fnName].apply(runner, args);
+      });
+    },
+
+    normalizeLrclib: function (item) {
+      return {
+        id: item.id || null,
+        title: item.trackName || item.name || 'Unknown Title',
+        artist: item.artistName || 'Unknown Artist',
+        album: item.albumName || '',
+        duration: typeof item.duration === 'number' ? item.duration : 0,
+        instrumental: Boolean(item.instrumental),
+        hasSyncedLyrics: Boolean(item.syncedLyrics && item.syncedLyrics.trim().length > 0),
+        hasPlainLyrics: Boolean(item.plainLyrics && item.plainLyrics.trim().length > 0),
+        syncedLyrics: item.syncedLyrics || null,
+        plainLyrics: item.plainLyrics || null,
+        source: 'lrclib'
+      };
+    },
+
+    parseArtistTitle: function (query) {
+      const separators = [' - ', ' – ', ' — ', ' by '];
+      const lower = query.toLowerCase();
+      for (let i = 0; i < separators.length; i++) {
+        const sep = separators[i];
+        const idx = lower.indexOf(sep);
+        if (idx > 0) {
+          const left = query.substring(0, idx).trim();
+          const right = query.substring(idx + sep.length).trim();
+          if (left && right) {
+            return sep === ' by ' ? { title: left, artist: right } : { artist: left, title: right };
+          }
+        }
+      }
+      return null;
+    },
+
+    searchDirect: async function (query) {
+      if (!navigator.onLine) {
+        throw { errorType: 'OFFLINE', message: 'Tidak ada koneksi internet.' };
+      }
+      const res = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(query), {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (res.status === 429) {
+        return { ok: false, results: [], errorType: 'RATE_LIMIT', message: 'Batas permintaan API tercapai. Tunggu beberapa detik.' };
+      }
+      if (res.ok) {
+        const data = await res.json();
+        const results = Array.isArray(data)
+          ? data.filter(function (item) {
+              return item && (item.syncedLyrics || item.plainLyrics || item.instrumental);
+            }).map(ApiClient.normalizeLrclib)
+          : [];
+        if (results.length > 0) {
+          return { ok: true, results: results, source: 'lrclib' };
+        }
+      }
+
+      // Fallback to Lyrics.ovh when query is "Artist - Title" or "Title by Artist"
+      const parsed = ApiClient.parseArtistTitle(query);
+      if (parsed) {
+        const ovh = await ApiClient.getLyricsDirect(null, parsed.artist, parsed.title);
+        if (ovh && ovh.ok && ovh.track) {
+          return { ok: true, results: [ovh.track], source: 'lyrics.ovh' };
+        }
+      }
+
+      return { ok: true, results: [], source: 'lrclib', message: 'Lagu tidak ditemukan.' };
+    },
+
+    getLyricsDirect: async function (trackId, artist, title) {
+      if (!navigator.onLine) {
+        throw { errorType: 'OFFLINE', message: 'Tidak ada koneksi internet.' };
+      }
+      if (trackId) {
+        const res = await fetch('https://lrclib.net/api/get/' + encodeURIComponent(String(trackId)));
+        if (res.ok) {
+          const item = await res.json();
+          const track = ApiClient.normalizeLrclib(item);
+          if (track.hasSyncedLyrics || track.hasPlainLyrics || track.instrumental) {
+            return { ok: true, track: track, source: 'lrclib' };
+          }
+        }
+      }
+      if (artist && title) {
+        const ovhRes = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(artist) + '/' + encodeURIComponent(title));
+        if (ovhRes.ok) {
+          const ovhData = await ovhRes.json();
+          if (ovhData && ovhData.lyrics) {
+            return {
+              ok: true,
+              source: 'lyrics.ovh',
+              track: {
+                id: null,
+                title: title,
+                artist: artist,
+                album: '',
+                duration: 0,
+                instrumental: false,
+                hasSyncedLyrics: false,
+                hasPlainLyrics: true,
+                syncedLyrics: null,
+                plainLyrics: ovhData.lyrics.trim(),
+                source: 'lyrics.ovh'
+              }
+            };
+          }
+        }
+      }
+      return { ok: false, track: null, message: 'Lirik tidak tersedia untuk lagu ini.' };
+    },
+
+    searchLyrics: function (query) {
+      if (ApiClient.hasGasRuntime()) {
+        return ApiClient.runGas('searchLyrics', query);
+      }
+      return ApiClient.searchDirect(query);
+    },
+
+    getLyrics: function (trackId, artist, title) {
+      if (ApiClient.hasGasRuntime()) {
+        return ApiClient.runGas('getLyrics', trackId, artist, title);
+      }
+      return ApiClient.getLyricsDirect(trackId, artist, title);
+    },
+
+    generateChords: async function (title, artist, linesText) {
+      const payload = {
+        action: 'generateChords',
+        title: title,
+        artist: artist,
+        lines: linesText
+      };
+
+      if (ApiClient.hasGasRuntime()) {
+        return ApiClient.runGas('generateChords', payload);
+      }
+
+      const gasUrl = (dom.gasUrlInput.value || '').trim();
+      if (!gasUrl) {
+        throw {
+          errorType: 'MISSING_GAS_URL',
+          message: 'Masukkan URL Web App Code.gs terlebih dahulu di panel Chord AI (Groq).'
+        };
+      }
+      if (!navigator.onLine) {
+        throw { errorType: 'OFFLINE', message: 'Tidak ada koneksi internet.' };
+      }
+
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        throw { errorType: 'HTTP_ERROR', message: 'Server Apps Script mengembalikan status ' + res.status + '.' };
+      }
+      return await res.json();
+    }
+  };
+
+  /* =========================================================================
+   * 3B. CHORD PRO PARSER & TRANSPOSER
+   * ========================================================================= */
+  const ChordEngine = {
+    NOTES_SHARP: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
+    FLAT_TO_SHARP: { 'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#' },
+
+    transposeSingle: function (chord, semitones) {
+      if (!chord || !semitones) return chord;
+      return chord.replace(/([A-G])([#b]?)/g, function (_, root, accidental) {
+        const key = root + accidental;
+        const normalized = ChordEngine.FLAT_TO_SHARP[key] || key;
+        const idx = ChordEngine.NOTES_SHARP.indexOf(normalized);
+        if (idx === -1) return key;
+        const nextIdx = ((idx + semitones) % 12 + 12) % 12;
+        return ChordEngine.NOTES_SHARP[nextIdx];
+      });
+    },
+
+    renderLineInto: function (container, chordLine, semitones) {
+      const wrap = document.createElement('span');
+      wrap.className = 'chord-inline-wrap';
+
+      const parts = String(chordLine || '').split(/(\[[^\]]+\])/g);
+      let currentChord = '';
+
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+
+        if (part.charAt(0) === '[' && part.charAt(part.length - 1) === ']') {
+          const rawChord = part.slice(1, -1).trim();
+          currentChord = ChordEngine.transposeSingle(rawChord, semitones);
+          // If next part is another chord or end of string, emit standalone chord
+          const nextPart = parts[i + 1];
+          if (!nextPart || (nextPart.charAt(0) === '[' && nextPart.charAt(nextPart.length - 1) === ']')) {
+            const segOnly = document.createElement('span');
+            segOnly.className = 'chord-seg';
+            const cSpan = document.createElement('span');
+            cSpan.className = 'chord-tag';
+            cSpan.textContent = currentChord + ' ';
+            const tSpan = document.createElement('span');
+            tSpan.textContent = '\u00A0';
+            segOnly.appendChild(cSpan);
+            segOnly.appendChild(tSpan);
+            wrap.appendChild(segOnly);
+            currentChord = '';
+          }
+        } else {
+          const seg = document.createElement('span');
+          seg.className = 'chord-seg';
+          const cSpan = document.createElement('span');
+          cSpan.className = 'chord-tag';
+          cSpan.textContent = currentChord || '\u00A0';
+          const tSpan = document.createElement('span');
+          tSpan.textContent = part;
+          seg.appendChild(cSpan);
+          seg.appendChild(tSpan);
+          wrap.appendChild(seg);
+          currentChord = '';
+        }
+      }
+
+      container.appendChild(wrap);
+    }
+  };
+
+  /* =========================================================================
+   * 4. LRC PARSER & TEXT NORMALIZATION
+   * ========================================================================= */
+  const LrcParser = {
+    normalizeText: function (text) {
+      if (!text) return '';
+      return String(text)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+        .replace(/[^a-z0-9\s']/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    },
+
+    tokenize: function (normText) {
+      if (!normText) return [];
+      return normText.split(' ').filter(function (w) {
+        return w.length > 0;
+      });
+    },
+
+    parse: function (syncedLyrics, plainLyrics) {
+      const parsedLines = [];
+
+      if (syncedLyrics && syncedLyrics.trim().length > 0) {
+        const rawLines = syncedLyrics.split(/\r?\n/);
+        const timeTagRegex = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+        const metaTagRegex = /^\[(ar|ti|al|au|by|offset|length|re|ve):.*\]$/i;
+
+        for (let i = 0; i < rawLines.length; i++) {
+          const line = rawLines[i].trim();
+          if (!line || metaTagRegex.test(line)) continue;
+
+          const timestamps = [];
+          let match;
+          timeTagRegex.lastIndex = 0;
+          while ((match = timeTagRegex.exec(line)) !== null) {
+            const mins = parseInt(match[1], 10);
+            const secs = parseInt(match[2], 10);
+            const fracRaw = match[3] || '0';
+            const frac = parseInt(fracRaw, 10) / Math.pow(10, fracRaw.length);
+            timestamps.push(mins * 60 + secs + frac);
+          }
+
+          const cleanText = line.replace(timeTagRegex, '').trim();
+          if (!cleanText) continue;
+
+          if (timestamps.length > 0) {
+            for (let t = 0; t < timestamps.length; t++) {
+              const norm = LrcParser.normalizeText(cleanText);
+              parsedLines.push({
+                timeSec: timestamps[t],
+                text: cleanText,
+                normText: norm,
+                words: LrcParser.tokenize(norm)
+              });
+            }
+          }
+        }
+
+        if (parsedLines.length > 0) {
+          parsedLines.sort(function (a, b) {
+            return a.timeSec - b.timeSec;
+          });
+          return { lines: parsedLines, hasTimestamps: true };
+        }
+      }
+
+      // Fallback to plain lyrics
+      if (plainLyrics && plainLyrics.trim().length > 0) {
+        const plainRows = plainLyrics.split(/\r?\n/);
+        for (let j = 0; j < plainRows.length; j++) {
+          const text = plainRows[j].trim();
+          if (!text) continue;
+          const norm = LrcParser.normalizeText(text);
+          parsedLines.push({
+            timeSec: null,
+            text: text,
+            normText: norm,
+            words: LrcParser.tokenize(norm)
+          });
+        }
+      }
+
+      return { lines: parsedLines, hasTimestamps: false };
+    }
+  };
+
+  /* =========================================================================
+   * 5. AI LYRIC MATCHING ENGINE
+   * ========================================================================= */
+  const LyricMatcher = {
+    MAX_BUFFER_WORDS: 16,
+    MIN_CONFIDENCE: 0.45,
+    WIDE_SCAN_CONFIDENCE: 0.68,
+    JUMP_COOLDOWN_MS: 800,
+
+    /**
+     * Phonetic normalization for Indonesian & English singing STT confusions.
+     */
+    phoneticKey: function (w) {
+      return String(w || '')
+        .replace(/sy|sh/g, 's')
+        .replace(/kh/g, 'k')
+        .replace(/ch/g, 'c')
+        .replace(/ph|[fv]/g, 'p')
+        .replace(/z/g, 's')
+        .replace(/q/g, 'k')
+        .replace(/x/g, 'ks')
+        .replace(/y/g, 'i')
+        .replace(/([a-z])\1+/g, '$1');
+    },
+
+    /**
+     * Normalized Levenshtein similarity between two words (0 to 1).
+     */
+    wordSimilarity: function (a, b) {
+      if (a === b) return 1;
+      const calcLev = function (s1, s2) {
+        const lenA = s1.length;
+        const lenB = s2.length;
+        if (lenA === 0 || lenB === 0) return 0;
+        if (Math.abs(lenA - lenB) > Math.max(lenA, lenB) * 0.45) return 0;
+
+        const dp = new Array(lenB + 1);
+        for (let j = 0; j <= lenB; j++) dp[j] = j;
+
+        for (let i = 1; i <= lenA; i++) {
+          let prev = dp[0];
+          dp[0] = i;
+          for (let j = 1; j <= lenB; j++) {
+            const temp = dp[j];
+            const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+            dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+            prev = temp;
+          }
+        }
+        return 1 - dp[lenB] / Math.max(lenA, lenB);
+      };
+
+      const directSim = calcLev(a, b);
+      const phoneSim = calcLev(LyricMatcher.phoneticKey(a), LyricMatcher.phoneticKey(b)) * 0.95;
+      return Math.max(directSim, phoneSim);
+    },
+
+    /**
+     * Checks if two words are an exact or fuzzy match (>= 0.68 similarity).
+     */
+    wordsMatch: function (a, b) {
+      if (a === b) return true;
+      if (a.length <= 2 || b.length <= 2) return a === b;
+      return LyricMatcher.wordSimilarity(a, b) >= 0.68;
+    },
+
+    /**
+     * Character bigram containment similarity on spaceless text.
+     * Handles merged/split words like "hariku lalui" vs "hari kulalui".
+     */
+    spacelessContainment: function (spokenJoined, lineJoined) {
+      if (!spokenJoined || !lineJoined || lineJoined.length < 6) return 0;
+      const lineBigrams = new Set();
+      for (let i = 0; i < lineJoined.length - 1; i++) {
+        lineBigrams.add(lineJoined.substring(i, i + 2));
+      }
+      if (lineBigrams.size === 0) return 0;
+
+      const spokenBigrams = new Set();
+      for (let j = 0; j < spokenJoined.length - 1; j++) {
+        spokenBigrams.add(spokenJoined.substring(j, j + 2));
+      }
+
+      let hits = 0;
+      lineBigrams.forEach(function (bg) {
+        if (spokenBigrams.has(bg)) hits++;
+      });
+      return hits / lineBigrams.size;
+    },
+
+    /**
+     * Computes Longest Common Subsequence length using fuzzy word matching.
+     */
+    lcsLength: function (seqA, seqB) {
+      const m = seqA.length;
+      const n = seqB.length;
+      if (m === 0 || n === 0) return 0;
+
+      const dp = new Array(n + 1).fill(0);
+      for (let i = 1; i <= m; i++) {
+        let prev = 0;
+        for (let j = 1; j <= n; j++) {
+          const temp = dp[j];
+          if (LyricMatcher.wordsMatch(seqA[i - 1], seqB[j - 1])) {
+            dp[j] = prev + 1;
+          } else {
+            dp[j] = Math.max(dp[j], dp[j - 1]);
+          }
+          prev = temp;
+        }
+      }
+      return dp[n];
+    },
+
+    /**
+     * Scores a candidate lyric line against recent recognized speech words.
+     */
+    scoreLine: function (spokenWords, lineObj, lineIdx, currentIdx) {
+      const lineWords = lineObj.words;
+      if (!lineWords || lineWords.length === 0 || spokenWords.length === 0) {
+        return { score: 0, matchedCount: 0 };
+      }
+
+      // Fuzzy word overlap
+      let overlapCount = 0;
+      for (let i = 0; i < lineWords.length; i++) {
+        const lw = lineWords[i];
+        for (let k = 0; k < spokenWords.length; k++) {
+          if (LyricMatcher.wordsMatch(spokenWords[k], lw)) {
+            overlapCount++;
+            break;
+          }
+        }
+      }
+
+      // Anti-single-word jump rule: require at least 2 matching words for multi-word lines
+      if (lineWords.length > 1 && overlapCount < 2) {
+        return { score: 0, matchedCount: overlapCount };
+      }
+      if (lineWords.length === 1 && overlapCount < 1) {
+        return { score: 0, matchedCount: 0 };
+      }
+
+      // Sequential word matching via fuzzy LCS + spaceless bigram containment
+      const lcs = LyricMatcher.lcsLength(spokenWords, lineWords);
+      const seqRatio = lcs / lineWords.length;
+      const overlapRatio = overlapCount / lineWords.length;
+      const wordScore = seqRatio * 0.65 + overlapRatio * 0.35;
+
+      const spokenJoined = spokenWords.join('');
+      const lineJoined = lineWords.join('');
+      const charScore = LyricMatcher.spacelessContainment(spokenJoined, lineJoined);
+
+      let score = Math.max(wordScore, charScore * 0.94);
+
+      // 3-word direct match boost: matching 3+ sequential/fuzzy words is enough to jump to that line
+      if (overlapCount >= 3 && lcs >= 2) {
+        const threeWordFloor = 0.72 + Math.min(0.24, (overlapCount - 3) * 0.06);
+        score = Math.max(score, threeWordFloor);
+      }
+
+      // Duplicate / chorus disambiguation: strongly favor immediate next lines
+      const delta = lineIdx - currentIdx;
+      if (delta === 1) {
+        score += 0.18;
+      } else if (delta === 2) {
+        score += 0.11;
+      } else if (delta > 2 && delta <= 5) {
+        score += 0.04;
+      } else if (delta < 0) {
+        score -= 0.16;
+      } else if (delta > 6) {
+        score -= 0.06;
+      }
+
+      return {
+        score: Math.max(0, Math.min(1, score)),
+        matchedCount: overlapCount
+      };
+    },
+
+    /**
+     * Evaluates recent recognized words array and returns best matching line index or null.
+     * Prioritizes the newest (tail) words and stays locked on the active line while it still matches.
+     */
+    findBestMatch: function (recentWords) {
+      if (!state.lines || state.lines.length === 0) return null;
+      if (!recentWords || recentWords.length === 0) return null;
+
+      const now = Date.now();
+      const windowWords = recentWords.slice(-LyricMatcher.MAX_BUFFER_WORDS);
+      const tailWords = windowWords.slice(-7);
+      const currentIdx = state.activeLineIndex < 0 ? 0 : state.activeLineIndex;
+      const total = state.lines.length;
+
+      // 1. End-of-line pre-advance: once the ending 2 words of the active line are heard,
+      // immediately move highlight to the next line (N + 1) so it's ready right on cue.
+      if (state.activeLineIndex >= 0 && currentIdx + 1 < total &&
+          state.lastEndTriggeredIdx !== currentIdx &&
+          now - state.lastAutoJumpAt >= 900) {
+        const activeWords = state.lines[currentIdx].words;
+        if (activeWords.length >= 2) {
+          const activeEnd = activeWords.slice(-2);
+          const recentEnd = tailWords.slice(-3);
+          if (LyricMatcher.lcsLength(recentEnd, activeEnd) >= 2) {
+            state.lastEndTriggeredIdx = currentIdx;
+            state.lastAutoJumpAt = now;
+            state.lastSpeechMatchAt = now;
+            state.recentWords = state.recentWords.slice(-2);
+            return { index: currentIdx + 1, confidence: 0.90 };
+          }
+        }
+      }
+
+      // 2. Start-of-next-line fast advance: matching the first 2 words of N + 1 moves immediately
+      if (state.activeLineIndex >= 0 && currentIdx + 1 < total &&
+          now - state.lastAutoJumpAt >= LyricMatcher.JUMP_COOLDOWN_MS) {
+        const nextWords = state.lines[currentIdx + 1].words;
+        if (nextWords.length >= 2) {
+          const nextStart = nextWords.slice(0, 3);
+          const recentTail = tailWords.slice(-4);
+          if (LyricMatcher.lcsLength(recentTail, nextStart) >= 2) {
+            state.lastAutoJumpAt = now;
+            state.lastSpeechMatchAt = now;
+            state.recentWords = state.recentWords.slice(-2);
+            return { index: currentIdx + 1, confidence: 0.85 };
+          }
+        }
+      }
+
+      // Strictly sequential 1-line-at-a-time stepping (N -> N + 1):
+      // never skip lines or jump to another chorus out of order.
+      if (state.activeLineIndex < 0) {
+        return { index: 0, confidence: 1 };
+      }
+      if (currentIdx + 1 >= total) {
+        return { index: null, confidence: 0 };
+      }
+
+      const nextIdx = currentIdx + 1;
+      const tailRes = LyricMatcher.scoreLine(tailWords, state.lines[nextIdx], nextIdx, currentIdx);
+      const fullRes = LyricMatcher.scoreLine(windowWords, state.lines[nextIdx], nextIdx, currentIdx);
+      const combinedScore = tailRes.score * 0.72 + fullRes.score * 0.28;
+
+      if (combinedScore < LyricMatcher.MIN_CONFIDENCE) {
+        return { index: null, confidence: combinedScore };
+      }
+
+      // Anti-jump cooldown
+      if (now - state.lastAutoJumpAt < LyricMatcher.JUMP_COOLDOWN_MS) {
+        return { index: null, confidence: combinedScore };
+      }
+
+      state.lastAutoJumpAt = now;
+      state.lastSpeechMatchAt = now;
+      state.recentWords = state.recentWords.slice(-2);
+      return { index: nextIdx, confidence: combinedScore };
+    }
+  };
+
+  /* =========================================================================
+   * 6. MICROPHONE & WEB AUDIO API ENGINE
+   * ========================================================================= */
+  const AudioMicEngine = {
+    stream: null,
+    audioCtx: null,
+    analyser: null,
+    rafId: null,
+    dataArray: null,
+
+    start: async function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('UNSUPPORTED_MEDIA');
+      }
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+      } catch (constraintErr) {
+        if (constraintErr && constraintErr.name === 'OverconstrainedError') {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } else {
+          throw constraintErr;
+        }
+      }
+
+      AudioMicEngine.stream = stream;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        const ctx = new AudioContextClass();
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        AudioMicEngine.audioCtx = ctx;
+        AudioMicEngine.analyser = analyser;
+        AudioMicEngine.dataArray = new Uint8Array(analyser.frequencyBinCount);
+        AudioMicEngine.loopMeter();
+      }
+    },
+
+    loopMeter: function () {
+      if (!state.micActive || !AudioMicEngine.analyser) return;
+
+      AudioMicEngine.analyser.getByteFrequencyData(AudioMicEngine.dataArray);
+      let sum = 0;
+      for (let i = 0; i < AudioMicEngine.dataArray.length; i++) {
+        sum += AudioMicEngine.dataArray[i];
+      }
+      const avg = sum / AudioMicEngine.dataArray.length;
+      const pct = Math.min(100, Math.round((avg / 128) * 100));
+
+      dom.audioMeterFill.style.width = pct + '%';
+      dom.audioLevelText.textContent = pct + '%';
+
+      AudioMicEngine.rafId = requestAnimationFrame(AudioMicEngine.loopMeter);
+    },
+
+    stop: function () {
+      if (AudioMicEngine.rafId) {
+        cancelAnimationFrame(AudioMicEngine.rafId);
+        AudioMicEngine.rafId = null;
+      }
+      if (AudioMicEngine.stream) {
+        AudioMicEngine.stream.getTracks().forEach(function (track) {
+          track.stop();
+        });
+        AudioMicEngine.stream = null;
+      }
+      if (AudioMicEngine.audioCtx) {
+        AudioMicEngine.audioCtx.close().catch(function () {});
+        AudioMicEngine.audioCtx = null;
+      }
+      AudioMicEngine.analyser = null;
+      dom.audioMeterFill.style.width = '0%';
+      dom.audioLevelText.textContent = '0%';
+    }
+  };
+
+  /* =========================================================================
+   * 7. WEB SPEECH API ENGINE
+   * ========================================================================= */
+  const SpeechEngine = {
+    recognition: null,
+    restartTimer: null,
+
+    isSupported: function () {
+      return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+    },
+
+    start: function () {
+      if (!SpeechEngine.isSupported()) {
+        showAlert(
+          'Speech Recognition Tidak Didukung',
+          'Browser ini belum mendukung Web Speech API. Gunakan Google Chrome di Android/Desktop untuk deteksi kata otomatis, atau gunakan kontrol manual / timer LRC.',
+          'warning'
+        );
+        dom.liveTranscript.textContent = 'Speech Recognition tidak didukung di browser ini (Mikrofon audio tetap aktif).';
+        return;
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+      rec.lang = dom.speechLangSelect.value || 'id-ID';
+
+      rec.onresult = function (event) {
+        let interimText = '';
+        let finalText = '';
+        const altTexts = [];
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i];
+          const transcript = result[0].transcript;
+          if (result.isFinal) {
+            finalText += transcript + ' ';
+          } else {
+            interimText += transcript + ' ';
+          }
+          for (let a = 1; a < result.length; a++) {
+            if (result[a] && result[a].transcript) {
+              altTexts.push(result[a].transcript);
+            }
+          }
+        }
+
+        if (finalText.trim()) {
+          const finalWords = LrcParser.tokenize(LrcParser.normalizeText(finalText));
+          state.recentWords = state.recentWords.concat(finalWords).slice(-LyricMatcher.MAX_BUFFER_WORDS);
+        }
+
+        const interimWords = interimText.trim()
+          ? LrcParser.tokenize(LrcParser.normalizeText(interimText))
+          : [];
+        const activeWords = state.recentWords.concat(interimWords).slice(-LyricMatcher.MAX_BUFFER_WORDS);
+
+        const display = (finalText + interimText).trim();
+        if (display) {
+          dom.liveTranscript.textContent = display;
+
+          // Visual fallback for Android where SpeechRecognition locks mic from AnalyserNode
+          if (dom.audioLevelText.textContent === '0%') {
+            dom.audioMeterFill.style.width = '55%';
+            dom.audioLevelText.textContent = 'Aktif';
+          }
+
+          if (state.autoSyncEnabled && state.lines.length > 0) {
+            let match = LyricMatcher.findBestMatch(activeWords);
+
+            // Check SpeechRecognition alternatives [1..2] if primary transcript didn't jump
+            if ((!match || match.index === null) && altTexts.length > 0) {
+              for (let a = 0; a < altTexts.length; a++) {
+                const altWords = LrcParser.tokenize(LrcParser.normalizeText(altTexts[a]));
+                const altCombined = state.recentWords.concat(altWords).slice(-LyricMatcher.MAX_BUFFER_WORDS);
+                const altMatch = LyricMatcher.findBestMatch(altCombined);
+                if (altMatch && altMatch.index !== null) {
+                  match = altMatch;
+                  break;
+                }
+              }
+            }
+
+            if (match) {
+              const confPct = Math.round(match.confidence * 100);
+              dom.matchConfidencePill.textContent = 'Match: ' + confPct + '%';
+              if (match.index !== null) {
+                SyncController.setActiveLine(match.index, true);
+              }
+            }
+          }
+        }
+      };
+
+      rec.onaudiostart = function () {
+        if (!AudioMicEngine.analyser && state.micActive) {
+          dom.audioMeterFill.style.width = '25%';
+          dom.audioLevelText.textContent = 'Siap';
+        }
+      };
+
+      rec.onspeechstart = function () {
+        if (!AudioMicEngine.analyser && state.micActive) {
+          dom.audioMeterFill.style.width = '75%';
+          dom.audioLevelText.textContent = 'Suara';
+        }
+      };
+
+      rec.onspeechend = function () {
+        if (!AudioMicEngine.analyser && state.micActive) {
+          dom.audioMeterFill.style.width = '25%';
+          dom.audioLevelText.textContent = 'Siap';
+        }
+      };
+
+      rec.onerror = function (event) {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          showAlert(
+            'Izin Mikrofon / Speech Ditolak',
+            'Izinkan akses mikrofon di pengaturan browser Chrome Android lalu aktifkan kembali mikrofon.',
+            'error'
+          );
+          MicController.stop();
+        } else if (event.error === 'audio-capture') {
+          showAlert(
+            'Mikrofon Tidak Dapat Diakses',
+            'Mikrofon sedang dipakai aplikasi lain atau tidak terdeteksi di Android.',
+            'error'
+          );
+          MicController.stop();
+        } else if (event.error === 'network') {
+          dom.liveTranscript.textContent = 'Koneksi Speech Recognition terganggu...';
+        }
+      };
+
+      rec.onend = function () {
+        if (state.micActive) {
+          clearTimeout(SpeechEngine.restartTimer);
+          SpeechEngine.restartTimer = setTimeout(function () {
+            if (state.micActive && SpeechEngine.recognition) {
+              try {
+                SpeechEngine.recognition.start();
+              } catch (e) {
+                // Ignore if already started
+              }
+            }
+          }, 50);
+        }
+      };
+
+      SpeechEngine.recognition = rec;
+      try {
+        rec.start();
+        dom.liveTranscript.textContent = 'Mendengarkan suara penyanyi...';
+      } catch (err) {
+        // Ignore duplicate start
+      }
+    },
+
+    stop: function () {
+      clearTimeout(SpeechEngine.restartTimer);
+      if (SpeechEngine.recognition) {
+        const rec = SpeechEngine.recognition;
+        SpeechEngine.recognition = null;
+        try {
+          rec.stop();
+        } catch (e) {
+          // Ignore stop errors
+        }
+      }
+    },
+
+    restartIfActive: function () {
+      if (state.micActive) {
+        SpeechEngine.stop();
+        SpeechEngine.start();
+      }
+    }
+  };
+
+  /* =========================================================================
+   * 8. MICROPHONE CONTROLLER
+   * ========================================================================= */
+  const MicController = {
+    toggle: async function () {
+      if (state.micActive) {
+        MicController.stop();
+      } else {
+        await MicController.start();
+      }
+    },
+
+    start: async function () {
+      const isAndroid = /Android/i.test(navigator.userAgent || '');
+      try {
+        // On Android, avoid holding getUserMedia simultaneously with SpeechRecognition
+        // so both do not fight over exclusive microphone hardware access.
+        if (!(isAndroid && SpeechEngine.isSupported())) {
+          await AudioMicEngine.start();
+        }
+        state.micActive = true;
+        state.recentWords = [];
+        MicController.updateUI();
+        SpeechEngine.start();
+        SyncController.updateModePill();
+      } catch (err) {
+        state.micActive = false;
+        MicController.updateUI();
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          const inIframe = window.self !== window.top;
+          if (inIframe) {
+            showAlert(
+              'Mikrofon Diblokir oleh Iframe Google Apps Script',
+              'Google Apps Script menjalankan halaman di dalam iframe sandbox tanpa atribut allow="microphone", sehingga browser memblokir mikrofon meskipun izin di script.google.com sudah aktif. Untuk memakai mikrofon, host file Index.html di GitHub Pages / Vercel / Netlify / localhost (sudah mendukung pencarian lirik langsung).',
+              'warning'
+            );
+          } else {
+            showAlert(
+              'Izin Mikrofon Ditolak',
+              'Buka ikon gembok di address bar browser, ubah izin Mikrofon ke "Izinkan", dan pastikan akses mikrofon di pengaturan privasi OS/Android aktif.',
+              'error'
+            );
+          }
+        } else if (err && err.name === 'NotFoundError') {
+          showAlert(
+            'Mikrofon Tidak Ditemukan',
+            'Pastikan perangkat memiliki mikrofon yang terhubung dan aktif.',
+            'error'
+          );
+        } else {
+          showAlert(
+            'Gagal Mengakses Mikrofon',
+            'Browser tidak mengizinkan atau tidak mendukung akses mikrofon (pastikan menggunakan HTTPS).',
+            'error'
+          );
+        }
+      }
+    },
+
+    stop: function () {
+      state.micActive = false;
+      SpeechEngine.stop();
+      AudioMicEngine.stop();
+      MicController.updateUI();
+      dom.liveTranscript.textContent = 'Mikrofon dimatikan.';
+      dom.matchConfidencePill.textContent = 'Match: -';
+      SyncController.updateModePill();
+    },
+
+    updateUI: function () {
+      const active = state.micActive;
+      dom.btnMicToggle.classList.toggle('active', active);
+      dom.btnMicToggle.setAttribute('aria-pressed', String(active));
+      dom.btnMicLabel.textContent = active ? 'Matikan Mikrofon' : 'Aktifkan Mikrofon';
+
+      dom.micStatusBadge.classList.toggle('status-listening', active);
+      dom.micStatusBadge.classList.toggle('status-off', !active);
+      dom.micStatusBadge.querySelector('.label').textContent = active ? 'Aktif' : 'Mati';
+
+      dom.btnKaraokeMic.classList.toggle('active', active);
+      dom.btnKaraokeMic.setAttribute('aria-pressed', String(active));
+      dom.btnKaraokeMic.textContent = active ? 'Mic: ON' : 'Mic: OFF';
+    }
+  };
+
+  /* =========================================================================
+   * 9. LYRICS VIEWER & SYNCHRONIZATION CONTROLLER
+   * ========================================================================= */
+  const SyncController = {
+    timerRaf: null,
+
+    renderLyrics: function (lines) {
+      dom.lyricsContainer.innerHTML = '';
+
+      if (!lines || lines.length === 0) {
+        dom.lyricsContainer.innerHTML =
+          '<div class="empty-state lyrics-empty">' +
+          '<p class="empty-title">Lirik tidak tersedia</p>' +
+          '<p class="empty-desc">Lagu ini mungkin instrumental atau liriknya belum tersedia.</p>' +
+          '</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const el = document.createElement('div');
+        el.className = 'lyric-line';
+        el.dataset.index = String(i);
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+
+        if (line.timeSec !== null) {
+          const ts = document.createElement('span');
+          ts.className = 'lyric-timestamp';
+          ts.textContent = formatTime(line.timeSec);
+          el.appendChild(ts);
+        }
+
+        if (state.showChords && line.chordPro) {
+          el.classList.add('has-chords');
+          ChordEngine.renderLineInto(el, line.chordPro, state.transposeSemitones);
+        } else {
+          const txt = document.createElement('span');
+          txt.textContent = line.text;
+          el.appendChild(txt);
+        }
+
+        frag.appendChild(el);
+      }
+      dom.lyricsContainer.appendChild(frag);
+    },
+
+    centerActiveLine: function (activeEl) {
+      if (!activeEl || !dom.lyricsViewport) return;
+      requestAnimationFrame(function () {
+        const vp = dom.lyricsViewport;
+        const vpRect = vp.getBoundingClientRect();
+        const elRect = activeEl.getBoundingClientRect();
+        const targetTop = vp.scrollTop + (elRect.top - vpRect.top) - (vp.clientHeight / 2) + (elRect.height / 2);
+        vp.scrollTo({
+          top: Math.max(0, targetTop),
+          behavior: 'smooth'
+        });
+      });
+    },
+
+    setActiveLine: function (newIndex, shouldScroll) {
+      if (!state.lines || state.lines.length === 0) return;
+      const clamped = Math.max(0, Math.min(state.lines.length - 1, newIndex));
+      if (clamped === state.activeLineIndex) return;
+
+      const prevIdx = state.activeLineIndex;
+      state.activeLineIndex = clamped;
+
+      // Optimized DOM update: update only affected lines
+      const children = dom.lyricsContainer.children;
+      if (prevIdx >= 0 && children[prevIdx]) {
+        children[prevIdx].classList.remove('active');
+      }
+
+      for (let i = 0; i < children.length; i++) {
+        if (i < clamped) {
+          children[i].classList.add('past');
+        } else {
+          children[i].classList.remove('past');
+        }
+      }
+
+      const activeEl = children[clamped];
+      if (activeEl) {
+        activeEl.classList.add('active');
+        if (shouldScroll && Date.now() > state.userScrollingUntil) {
+          SyncController.centerActiveLine(activeEl);
+        }
+      }
+
+      // Sync timer position if user jumped manually while timestamps exist
+      if (!state.timerPlaying && state.hasTimestamps && state.lines[clamped].timeSec !== null) {
+        state.timerCurrentSec = state.lines[clamped].timeSec;
+        dom.seekSlider.value = String(state.timerCurrentSec);
+        dom.currentTimeLabel.textContent = formatTime(state.timerCurrentSec);
+      }
+    },
+
+    prevLine: function () {
+      if (!state.lines.length) return;
+      const target = state.activeLineIndex <= 0 ? 0 : state.activeLineIndex - 1;
+      SyncController.setActiveLine(target, true);
+    },
+
+    nextLine: function () {
+      if (!state.lines.length) return;
+      const target = state.activeLineIndex < 0 ? 0 : state.activeLineIndex + 1;
+      SyncController.setActiveLine(target, true);
+    },
+
+    resetSync: function () {
+      state.recentWords = [];
+      state.lastAutoJumpAt = 0;
+      SyncController.stopTimer();
+      state.timerCurrentSec = 0;
+      dom.seekSlider.value = '0';
+      dom.currentTimeLabel.textContent = '00:00';
+      if (state.lines.length > 0) {
+        SyncController.setActiveLine(0, true);
+      } else {
+        state.activeLineIndex = -1;
+      }
+    },
+
+    toggleTimer: function () {
+      if (!state.hasTimestamps) return;
+      if (state.timerPlaying) {
+        SyncController.stopTimer();
+      } else {
+        SyncController.startTimer();
+      }
+    },
+
+    startTimer: function () {
+      if (!state.hasTimestamps || state.timerPlaying) return;
+      state.timerPlaying = true;
+      state.lastTimerTick = performance.now();
+      dom.iconPlay.classList.add('hidden');
+      dom.iconPause.classList.remove('hidden');
+      SyncController.updateModePill();
+      SyncController.tickTimer();
+    },
+
+    stopTimer: function () {
+      state.timerPlaying = false;
+      if (SyncController.timerRaf) {
+        cancelAnimationFrame(SyncController.timerRaf);
+        SyncController.timerRaf = null;
+      }
+      dom.iconPlay.classList.remove('hidden');
+      dom.iconPause.classList.add('hidden');
+      SyncController.updateModePill();
+    },
+
+    tickTimer: function () {
+      if (!state.timerPlaying) return;
+      const now = performance.now();
+      const dt = (now - state.lastTimerTick) / 1000;
+      state.lastTimerTick = now;
+
+      state.timerCurrentSec += dt;
+      if (state.timerCurrentSec >= state.timerDurationSec) {
+        state.timerCurrentSec = state.timerDurationSec;
+        SyncController.stopTimer();
+      }
+
+      dom.seekSlider.value = String(state.timerCurrentSec);
+      dom.currentTimeLabel.textContent = formatTime(state.timerCurrentSec);
+
+      // Find corresponding LRC line
+      let matchedIdx = 0;
+      for (let i = 0; i < state.lines.length; i++) {
+        if (state.lines[i].timeSec !== null && state.lines[i].timeSec <= state.timerCurrentSec) {
+          matchedIdx = i;
+        } else if (state.lines[i].timeSec !== null && state.lines[i].timeSec > state.timerCurrentSec) {
+          break;
+        }
+      }
+      SyncController.setActiveLine(matchedIdx, true);
+
+      if (state.timerPlaying) {
+        SyncController.timerRaf = requestAnimationFrame(SyncController.tickTimer);
+      }
+    },
+
+    seekTo: function (seconds) {
+      state.timerCurrentSec = seconds;
+      dom.currentTimeLabel.textContent = formatTime(seconds);
+      let matchedIdx = 0;
+      for (let i = 0; i < state.lines.length; i++) {
+        if (state.lines[i].timeSec !== null && state.lines[i].timeSec <= seconds) {
+          matchedIdx = i;
+        } else {
+          break;
+        }
+      }
+      SyncController.setActiveLine(matchedIdx, true);
+    },
+
+    updateModePill: function () {
+      if (state.timerPlaying) {
+        dom.syncModePill.textContent = 'Timer LRC';
+      } else if (state.micActive && state.autoSyncEnabled) {
+        dom.syncModePill.textContent = 'AI Listening';
+      } else if (!state.currentTrack) {
+        dom.syncModePill.textContent = 'Siap';
+      } else {
+        dom.syncModePill.textContent = 'Manual';
+      }
+    }
+  };
+
+  /* =========================================================================
+   * 10. SEARCH & TRACK SELECTION
+   * ========================================================================= */
+  async function performSearch(rawQuery) {
+    const query = rawQuery.trim();
+    if (!query) {
+      dom.searchStatus.textContent = '';
+      dom.searchResults.innerHTML =
+        '<div class="empty-state"><p class="empty-title">Belum ada pencarian</p>' +
+        '<p class="empty-desc">Ketik judul lagu atau nama penyanyi untuk mencari lirik.</p></div>';
+      return;
+    }
+
+    dom.searchStatus.textContent = 'Mencari lagu...';
+    dom.btnSearchSubmit.disabled = true;
+
+    try {
+      const res = await ApiClient.searchLyrics(query);
+      if (!res || !res.ok) {
+        const msg = res && res.message ? res.message : 'Gagal mencari lagu.';
+        dom.searchStatus.textContent = msg;
+        if (res && res.errorType === 'RATE_LIMIT') {
+          showAlert('Batas API Tercapai', msg, 'warning', function () {
+            performSearch(query);
+          });
+        }
+        return;
+      }
+
+      state.searchResults = res.results || [];
+      renderSearchResults(state.searchResults);
+
+      if (state.searchResults.length === 0) {
+        dom.searchStatus.textContent = res.message || 'Lagu tidak ditemukan.';
+      } else {
+        dom.searchStatus.textContent = state.searchResults.length + ' hasil ditemukan';
+      }
+    } catch (err) {
+      const msg = err && err.message ? err.message : 'Terjadi kesalahan saat mencari.';
+      dom.searchStatus.textContent = msg;
+      showAlert('Gagal Mencari Lagu', msg, 'error', function () {
+        performSearch(query);
+      });
+    } finally {
+      dom.btnSearchSubmit.disabled = false;
+    }
+  }
+
+  function renderSearchResults(results) {
+    if (!results || results.length === 0) {
+      dom.searchResults.innerHTML =
+        '<div class="empty-state"><p class="empty-title">Lagu tidak ditemukan</p>' +
+        '<p class="empty-desc">Coba gunakan kata kunci lain atau format "Artis - Judul".</p></div>';
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < results.length; i++) {
+      const item = results[i];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'result-item';
+      btn.dataset.index = String(i);
+      btn.setAttribute('role', 'listitem');
+
+      const badgeClass = item.hasSyncedLyrics ? 'badge-cyan' : 'badge-muted';
+      const badgeText = item.hasSyncedLyrics ? 'LRC' : (item.instrumental ? 'INST' : 'TEXT');
+      const durText = item.duration > 0 ? formatTime(item.duration) : '--:--';
+      const subText = item.album ? item.artist + ' • ' + item.album : item.artist;
+
+      btn.innerHTML =
+        '<div class="result-top">' +
+        '  <span class="result-title">' + escapeHtml(item.title) + '</span>' +
+        '  <span class="badge ' + badgeClass + '">' + badgeText + '</span>' +
+        '</div>' +
+        '<div class="result-meta">' +
+        '  <span class="result-artist">' + escapeHtml(subText) + '</span>' +
+        '  <span>' + durText + '</span>' +
+        '</div>';
+
+      frag.appendChild(btn);
+    }
+
+    dom.searchResults.innerHTML = '';
+    dom.searchResults.appendChild(frag);
+  }
+
+  async function selectTrack(index) {
+    const item = state.searchResults[index];
+    if (!item) return;
+
+    // Highlight active search result
+    const allItems = dom.searchResults.querySelectorAll('.result-item');
+    allItems.forEach(function (el, idx) {
+      el.classList.toggle('active', idx === index);
+    });
+
+    // Collapse search on mobile to prioritize lyrics
+    if (window.innerWidth < 768) {
+      dom.sidebarPanel.classList.add('mobile-collapsed');
+      dom.btnToggleSearchMobile.setAttribute('aria-expanded', 'false');
+    }
+
+    // If search result already includes lyrics, use directly; otherwise fetch via getLyrics()
+    if (item.syncedLyrics || item.plainLyrics || item.instrumental) {
+      loadTrackIntoPlayer(item);
+      return;
+    }
+
+    dom.trackTitle.textContent = item.title;
+    dom.trackArtist.textContent = 'Memuat lirik...';
+    try {
+      const res = await ApiClient.getLyrics(item.id, item.artist, item.title);
+      if (res && res.ok && res.track) {
+        loadTrackIntoPlayer(res.track);
+      } else {
+        showAlert(
+          'Lirik Tidak Tersedia',
+          (res && res.message) || 'Tidak dapat memuat lirik untuk lagu ini.',
+          'warning'
+        );
+      }
+    } catch (err) {
+      showAlert('Gagal Memuat Lirik', err.message || 'Kesalahan jaringan.', 'error', function () {
+        selectTrack(index);
+      });
+    }
+  }
+
+  function loadTrackIntoPlayer(track) {
+    SyncController.stopTimer();
+    state.currentTrack = track;
+    state.activeLineIndex = -1;
+    state.recentWords = [];
+    state.transposeSemitones = 0;
+    state.chordKey = '';
+    state.showChords = true;
+    dom.chordKeyBadge.classList.add('hidden');
+    dom.chordToolbar.classList.add('hidden');
+    dom.btnToggleChords.textContent = 'Sembunyikan';
+
+    const parsed = LrcParser.parse(track.syncedLyrics, track.plainLyrics);
+    state.lines = parsed.lines;
+    state.hasTimestamps = parsed.hasTimestamps;
+
+    dom.trackTitle.textContent = track.title;
+    dom.trackArtist.textContent = track.album ? track.artist + ' — ' + track.album : track.artist;
+
+    dom.lyricsSourceBadge.textContent = track.source === 'lyrics.ovh' ? 'Lyrics.ovh' : 'LRCLIB';
+    dom.lyricsSourceBadge.classList.remove('hidden');
+
+    dom.lyricsTypeBadge.textContent = state.hasTimestamps ? 'LRC Synced' : 'Plain Text';
+    dom.lyricsTypeBadge.className = 'badge ' + (state.hasTimestamps ? 'badge-cyan' : 'badge-blue');
+
+    // Configure LRC timer bar
+    const lastTime = state.hasTimestamps && state.lines.length > 0
+      ? state.lines[state.lines.length - 1].timeSec + 5
+      : 0;
+    const duration = track.duration > 0 ? track.duration : lastTime;
+    state.timerDurationSec = duration;
+    state.timerCurrentSec = 0;
+
+    dom.btnPlayTimer.disabled = !state.hasTimestamps;
+    dom.seekSlider.disabled = !state.hasTimestamps;
+    dom.seekSlider.max = String(duration > 0 ? duration : 100);
+    dom.seekSlider.value = '0';
+    dom.currentTimeLabel.textContent = '00:00';
+    dom.totalTimeLabel.textContent = formatTime(duration);
+
+    SyncController.renderLyrics(state.lines);
+    dom.btnGenerateChords.disabled = state.lines.length === 0;
+    if (state.lines.length > 0) {
+      SyncController.setActiveLine(0, true);
+    }
+    SyncController.updateModePill();
+  }
+
+  /* =========================================================================
+   * 11. KARAOKE MODE
+   * ========================================================================= */
+  function toggleKaraokeMode(forceState) {
+    const next = typeof forceState === 'boolean' ? forceState : !state.karaokeMode;
+    state.karaokeMode = next;
+    document.body.classList.toggle('karaoke-mode', next);
+    dom.karaokeFloatingBar.classList.toggle('hidden', !next);
+
+    if (next) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      }
+      if (state.activeLineIndex >= 0) {
+        const activeEl = dom.lyricsContainer.children[state.activeLineIndex];
+        if (activeEl) {
+          setTimeout(function () {
+            SyncController.centerActiveLine(activeEl);
+          }, 120);
+        }
+      }
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  /* =========================================================================
+   * 12. EVENT BINDINGS & INIT
+   * ========================================================================= */
+  function bindEvents() {
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    dom.btnAlertDismiss.addEventListener('click', hideAlert);
+    dom.btnAlertRetry.addEventListener('click', function () {
+      const fn = state.lastRetryAction;
+      hideAlert();
+      if (fn) fn();
+    });
+
+    const debouncedSearch = debounce(function (val) {
+      if (val.trim().length >= 3) {
+        performSearch(val);
+      }
+    }, 450);
+
+    dom.searchInput.addEventListener('input', function () {
+      const val = dom.searchInput.value;
+      dom.btnClearSearch.classList.toggle('hidden', val.length === 0);
+      debouncedSearch(val);
+    });
+
+    dom.btnClearSearch.addEventListener('click', function () {
+      dom.searchInput.value = '';
+      dom.btnClearSearch.classList.add('hidden');
+      performSearch('');
+      dom.searchInput.focus();
+    });
+
+    dom.searchForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      performSearch(dom.searchInput.value);
+    });
+
+    dom.searchResults.addEventListener('click', function (e) {
+      const itemBtn = e.target.closest('.result-item');
+      if (itemBtn && itemBtn.dataset.index !== undefined) {
+        selectTrack(Number(itemBtn.dataset.index));
+      }
+    });
+
+    // Mobile search toggle
+    dom.btnToggleSearchMobile.addEventListener('click', function () {
+      const collapsed = dom.sidebarPanel.classList.toggle('mobile-collapsed');
+      dom.btnToggleSearchMobile.setAttribute('aria-expanded', String(!collapsed));
+    });
+
+    // Click lyric line to jump manually
+    dom.lyricsContainer.addEventListener('click', function (e) {
+      const lineEl = e.target.closest('.lyric-line');
+      if (lineEl && lineEl.dataset.index !== undefined) {
+        SyncController.setActiveLine(Number(lineEl.dataset.index), true);
+      }
+    });
+
+    // Pause auto-scroll briefly when user manually scrolls
+    dom.lyricsViewport.addEventListener('wheel', function () {
+      state.userScrollingUntil = Date.now() + 1200;
+    }, { passive: true });
+    dom.lyricsViewport.addEventListener('touchmove', function () {
+      state.userScrollingUntil = Date.now() + 1200;
+    }, { passive: true });
+
+    // Right-side scroll buttons inside lyrics panel
+    dom.btnScrollLyricsUp.addEventListener('click', function () {
+      state.userScrollingUntil = Date.now() + 1500;
+      dom.lyricsViewport.scrollBy({ top: -160, behavior: 'smooth' });
+    });
+    dom.btnScrollLyricsDown.addEventListener('click', function () {
+      state.userScrollingUntil = Date.now() + 1500;
+      dom.lyricsViewport.scrollBy({ top: 160, behavior: 'smooth' });
+    });
+    dom.btnScrollLyricsCenter.addEventListener('click', function () {
+      state.userScrollingUntil = 0;
+      if (state.activeLineIndex >= 0 && dom.lyricsContainer.children[state.activeLineIndex]) {
+        SyncController.centerActiveLine(dom.lyricsContainer.children[state.activeLineIndex]);
+      }
+    });
+
+    // LRC Timer controls
+    dom.btnPlayTimer.addEventListener('click', SyncController.toggleTimer);
+    dom.seekSlider.addEventListener('input', function () {
+      SyncController.seekTo(Number(dom.seekSlider.value));
+    });
+
+    // Mic & Sync controls
+    dom.btnMicToggle.addEventListener('click', MicController.toggle);
+    dom.btnKaraokeMic.addEventListener('click', MicController.toggle);
+
+    dom.toggleAutoSync.addEventListener('change', function () {
+      state.autoSyncEnabled = dom.toggleAutoSync.checked;
+      SyncController.updateModePill();
+    });
+
+    dom.speechLangSelect.addEventListener('change', function () {
+      SpeechEngine.restartIfActive();
+    });
+
+    dom.btnPrevLine.addEventListener('click', SyncController.prevLine);
+    dom.btnNextLine.addEventListener('click', SyncController.nextLine);
+    dom.btnResetSync.addEventListener('click', SyncController.resetSync);
+
+    // Chord AI (Groq) controls
+    try {
+      const savedGasUrl = localStorage.getItem('lyricsync_gas_url');
+      if (savedGasUrl) dom.gasUrlInput.value = savedGasUrl;
+    } catch (e) {}
+
+    dom.gasUrlInput.addEventListener('change', function () {
+      try {
+        localStorage.setItem('lyricsync_gas_url', dom.gasUrlInput.value.trim());
+      } catch (e) {}
+    });
+
+    dom.btnGenerateChords.addEventListener('click', async function () {
+      if (!state.currentTrack || !state.lines.length) return;
+      dom.btnGenerateChords.disabled = true;
+      dom.btnGenerateChords.textContent = 'Menyusun Chord...';
+      try {
+        const linesText = state.lines.map(function (l) { return l.text; });
+        const res = await ApiClient.generateChords(state.currentTrack.title, state.currentTrack.artist, linesText);
+        if (!res || !res.ok || !Array.isArray(res.chords)) {
+          showAlert('Gagal Menyusun Chord AI', (res && res.message) || 'Tidak dapat menyusun chord.', 'warning');
+          return;
+        }
+        res.chords.forEach(function (item) {
+          if (item && typeof item.index === 'number' && state.lines[item.index] && item.chordLine) {
+            state.lines[item.index].chordPro = item.chordLine;
+          }
+        });
+        state.chordKey = res.key || '';
+        state.transposeSemitones = 0;
+        state.showChords = true;
+        if (state.chordKey) {
+          dom.chordKeyBadge.textContent = 'Key: ' + state.chordKey;
+          dom.chordKeyBadge.classList.remove('hidden');
+        }
+        dom.chordToolbar.classList.remove('hidden');
+        dom.btnToggleChords.textContent = 'Sembunyikan';
+
+        const prevIdx = state.activeLineIndex;
+        state.activeLineIndex = -1;
+        SyncController.renderLyrics(state.lines);
+        if (prevIdx >= 0) SyncController.setActiveLine(prevIdx, true);
+      } catch (err) {
+        showAlert('Gagal Menyusun Chord AI', (err && err.message) || 'Kesalahan saat menghubungi Apps Script.', 'error');
+      } finally {
+        dom.btnGenerateChords.disabled = false;
+        dom.btnGenerateChords.textContent = 'Buat Chord AI';
+      }
+    });
+
+    function rerenderChordsKeepLine() {
+      const prevIdx = state.activeLineIndex;
+      state.activeLineIndex = -1;
+      SyncController.renderLyrics(state.lines);
+      if (prevIdx >= 0) SyncController.setActiveLine(prevIdx, false);
+    }
+
+    dom.btnTransposeDown.addEventListener('click', function () {
+      state.transposeSemitones -= 1;
+      if (state.chordKey) {
+        dom.chordKeyBadge.textContent = 'Key: ' + ChordEngine.transposeSingle(state.chordKey, state.transposeSemitones);
+      }
+      rerenderChordsKeepLine();
+    });
+
+    dom.btnTransposeUp.addEventListener('click', function () {
+      state.transposeSemitones += 1;
+      if (state.chordKey) {
+        dom.chordKeyBadge.textContent = 'Key: ' + ChordEngine.transposeSingle(state.chordKey, state.transposeSemitones);
+      }
+      rerenderChordsKeepLine();
+    });
+
+    dom.btnToggleChords.addEventListener('click', function () {
+      state.showChords = !state.showChords;
+      dom.btnToggleChords.textContent = state.showChords ? 'Sembunyikan' : 'Tampilkan';
+      rerenderChordsKeepLine();
+    });
+
+    dom.btnKaraokePrev.addEventListener('click', SyncController.prevLine);
+    dom.btnKaraokeNext.addEventListener('click', SyncController.nextLine);
+
+    dom.btnKaraokeMode.addEventListener('click', function () {
+      toggleKaraokeMode(true);
+    });
+    dom.btnExitKaraoke.addEventListener('click', function () {
+      toggleKaraokeMode(false);
+    });
+
+    document.addEventListener('fullscreenchange', function () {
+      if (!document.fullscreenElement && state.karaokeMode) {
+        toggleKaraokeMode(false);
+      } else if (document.fullscreenElement && state.karaokeMode && state.activeLineIndex >= 0) {
+        const activeEl = dom.lyricsContainer.children[state.activeLineIndex];
+        if (activeEl) {
+          setTimeout(function () {
+            SyncController.centerActiveLine(activeEl);
+          }, 100);
+        }
+      }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function (e) {
+      if (document.activeElement === dom.searchInput) return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        SyncController.prevLine();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        SyncController.nextLine();
+      } else if (e.key === 'Escape' && state.karaokeMode) {
+        toggleKaraokeMode(false);
+      }
+    });
+  }
+
+  /* =========================================================================
+   * 13. SCREEN WAKE LOCK (KEEP MOBILE SCREEN ALWAYS ON)
+   * ========================================================================= */
+  const WakeLockManager = {
+    sentinel: null,
+
+    request: async function () {
+      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') {
+        return;
+      }
+      if (WakeLockManager.sentinel && !WakeLockManager.sentinel.released) {
+        return;
+      }
+      try {
+        WakeLockManager.sentinel = await navigator.wakeLock.request('screen');
+        WakeLockManager.sentinel.addEventListener('release', function () {
+          WakeLockManager.sentinel = null;
+        });
+      } catch (err) {
+        // Ignore silently (e.g. battery saver mode or browser policy requires gesture)
+      }
+    },
+
+    init: function () {
+      if (!('wakeLock' in navigator)) return;
+      WakeLockManager.request();
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          WakeLockManager.request();
+        }
+      });
+
+      // Fallback: acquire on user interaction if initial load request was blocked
+      document.addEventListener('pointerdown', function () {
+        if (!WakeLockManager.sentinel) {
+          WakeLockManager.request();
+        }
+      }, { passive: true });
+    }
+  };
+
+  function init() {
+    updateNetworkStatus();
+    bindEvents();
+    WakeLockManager.init();
+    if (!SpeechEngine.isSupported()) {
+      dom.liveTranscript.textContent = 'Web Speech API tidak tersedia di browser ini. Gunakan Chrome/Edge untuk deteksi suara.';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
