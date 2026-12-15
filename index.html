@@ -771,6 +771,31 @@
     min-width: 54px;
   }
 
+  .chord-fallback-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .chord-textarea {
+    width: 100%;
+    min-height: 92px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-family: monospace;
+    font-size: 0.78rem;
+    resize: vertical;
+  }
+
+  .chord-status-text {
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
   .lyric-line:hover {
     opacity: 0.92;
     color: #cbd5e1;
@@ -1546,32 +1571,42 @@
           </div>
         </div>
 
-        <!-- Chord AI (Groq via Code.gs) Card -->
+        <!-- Chord Gitar (Ultimate Guitar + Clipboard) Card -->
         <div class="control-card chord-card">
           <div class="card-header">
-            <h3>Chord AI (Groq)</h3>
-            <span id="chordKeyBadge" class="badge badge-muted hidden">Key: -</span>
+            <h3>Chord Gitar</h3>
+            <span id="chordStatusBadge" class="badge badge-muted hidden">Tersimpan</span>
           </div>
 
-          <div class="select-row">
-            <label for="gasUrlInput">URL Web App Code.gs</label>
-            <input
-              id="gasUrlInput"
-              type="url"
-              class="select-input"
-              placeholder="https://script.google.com/macros/s/.../exec"
-              autocomplete="off"
-            />
+          <div class="manual-controls-grid">
+            <button id="btnSearchChord" type="button" class="btn btn-secondary" disabled title="Buka pencarian chord di Ultimate Guitar">
+              Cari Chord
+            </button>
+            <button id="btnPasteChord" type="button" class="btn btn-primary" disabled title="Tempel chord otomatis dari Clipboard">
+              Tempel Chord
+            </button>
           </div>
 
-          <button id="btnGenerateChords" type="button" class="btn btn-secondary btn-full" disabled>
-            Buat Chord AI
-          </button>
+          <p id="chordStatusText" class="chord-status-text">
+            Pilih lagu, lalu klik Cari Chord &amp; salin (Select All) dari Ultimate Guitar.
+          </p>
+
+          <div id="chordFallbackBox" class="chord-fallback-box hidden">
+            <textarea
+              id="chordPasteInput"
+              class="chord-textarea"
+              placeholder="Tempel (Paste) teks chord + lirik di sini (mendukung Select All dari Ultimate Guitar / ChordTela)..."
+            ></textarea>
+            <button id="btnApplyPastedChord" type="button" class="btn btn-sm btn-primary btn-full">
+              Terapkan Chord ke Lirik
+            </button>
+          </div>
 
           <div id="chordToolbar" class="chord-toolbar hidden">
             <button id="btnTransposeDown" type="button" class="btn btn-sm btn-ghost" title="Turunkan nada 1 semitone">-1</button>
             <button id="btnTransposeUp" type="button" class="btn btn-sm btn-ghost" title="Naikkan nada 1 semitone">+1</button>
             <button id="btnToggleChords" type="button" class="btn btn-sm btn-secondary">Sembunyikan</button>
+            <button id="btnClearChords" type="button" class="btn btn-sm btn-ghost" title="Hapus chord lagu ini">Hapus</button>
           </div>
         </div>
       </aside>
@@ -1671,13 +1706,18 @@
     btnNextLine: document.getElementById('btnNextLine'),
     btnResetSync: document.getElementById('btnResetSync'),
 
-    gasUrlInput: document.getElementById('gasUrlInput'),
-    btnGenerateChords: document.getElementById('btnGenerateChords'),
-    chordKeyBadge: document.getElementById('chordKeyBadge'),
+    chordStatusBadge: document.getElementById('chordStatusBadge'),
+    btnSearchChord: document.getElementById('btnSearchChord'),
+    btnPasteChord: document.getElementById('btnPasteChord'),
+    chordStatusText: document.getElementById('chordStatusText'),
+    chordFallbackBox: document.getElementById('chordFallbackBox'),
+    chordPasteInput: document.getElementById('chordPasteInput'),
+    btnApplyPastedChord: document.getElementById('btnApplyPastedChord'),
     chordToolbar: document.getElementById('chordToolbar'),
     btnTransposeDown: document.getElementById('btnTransposeDown'),
     btnTransposeUp: document.getElementById('btnTransposeUp'),
     btnToggleChords: document.getElementById('btnToggleChords'),
+    btnClearChords: document.getElementById('btnClearChords'),
 
     karaokeFloatingBar: document.getElementById('karaokeFloatingBar'),
     btnKaraokeMic: document.getElementById('btnKaraokeMic'),
@@ -1898,65 +1938,204 @@
         return ApiClient.runGas('getLyrics', trackId, artist, title);
       }
       return ApiClient.getLyricsDirect(trackId, artist, title);
-    },
-
-    generateChords: async function (title, artist, linesText) {
-      const payload = {
-        action: 'generateChords',
-        title: title,
-        artist: artist,
-        lines: linesText
-      };
-
-      if (ApiClient.hasGasRuntime()) {
-        return ApiClient.runGas('generateChords', payload);
-      }
-
-      const gasUrl = (dom.gasUrlInput.value || '').trim();
-      if (!gasUrl) {
-        throw {
-          errorType: 'MISSING_GAS_URL',
-          message: 'Masukkan URL Web App Code.gs terlebih dahulu di panel Chord AI (Groq).'
-        };
-      }
-      if (!/^https:\/\/script\.google\.com\/.*\/exec(\?.*)?$/i.test(gasUrl)) {
-        throw {
-          errorType: 'INVALID_GAS_URL',
-          message: 'URL Web App harus berakhiran /exec (bukan /dev atau /edit). Salin ulang dari menu Deploy -> Web app.'
-        };
-      }
-      if (!navigator.onLine) {
-        throw { errorType: 'OFFLINE', message: 'Tidak ada koneksi internet.' };
-      }
-
-      let res;
-      try {
-        res = await fetch(gasUrl, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-      } catch (fetchErr) {
-        throw {
-          errorType: 'FETCH_BLOCKED',
-          message: 'Gagal terhubung ke Apps Script (Failed to fetch). Pastikan di Apps Script: Deploy -> Who has access diatur ke "Anyone / Siapa saja" (bukan "Only myself"), sudah deploy New version setelah update Code.gs, dan URL berakhiran /exec.'
-        };
-      }
-
-      if (!res.ok) {
-        throw { errorType: 'HTTP_ERROR', message: 'Server Apps Script mengembalikan status ' + res.status + '.' };
-      }
-      return await res.json();
     }
   };
 
   /* =========================================================================
-   * 3B. CHORD PRO PARSER & TRANSPOSER
+   * 3B. CHORD PRO PARSER, SMART ALIGNER & TRANSPOSER
    * ========================================================================= */
   const ChordEngine = {
     NOTES_SHARP: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
     FLAT_TO_SHARP: { 'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#' },
+    CHORD_TOKEN_RE: /^[A-G](#|b)?(m|maj|min|dim|aug|sus|add|M)?[0-9]*(\([^)]*\))?(\/[A-G](#|b)?)?$/,
+
+    getStorageKey: function (track) {
+      if (!track) return '';
+      const slug = LrcParser.normalizeText((track.artist || '') + ' ' + (track.title || ''));
+      return slug ? 'lyricsync_chords_' + slug : '';
+    },
+
+    saveToLocal: function (track, lines) {
+      const key = ChordEngine.getStorageKey(track);
+      if (!key) return;
+      try {
+        const saved = [];
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].chordPro) {
+            saved.push({ index: i, chordPro: lines[i].chordPro });
+          }
+        }
+        if (saved.length > 0) {
+          localStorage.setItem(key, JSON.stringify({ chords: saved, savedAt: Date.now() }));
+        }
+      } catch (e) {}
+    },
+
+    loadFromLocal: function (track, lines) {
+      const key = ChordEngine.getStorageKey(track);
+      if (!key) return 0;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return 0;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.chords)) return 0;
+        let count = 0;
+        parsed.chords.forEach(function (item) {
+          if (item && typeof item.index === 'number' && lines[item.index] && item.chordPro) {
+            lines[item.index].chordPro = item.chordPro;
+            count++;
+          }
+        });
+        return count;
+      } catch (e) {
+        return 0;
+      }
+    },
+
+    clearLocal: function (track) {
+      const key = ChordEngine.getStorageKey(track);
+      if (!key) return;
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    },
+
+    isChordLine: function (line) {
+      const trimmed = String(line || '').trim();
+      if (!trimmed) return false;
+      const tokens = trimmed.replace(/\|/g, ' ').split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) return false;
+      let chordHits = 0;
+      for (let i = 0; i < tokens.length; i++) {
+        const cleanTok = tokens[i].replace(/^[(\[]+|[)\],.]+$/g, '');
+        if (ChordEngine.CHORD_TOKEN_RE.test(cleanTok)) {
+          chordHits++;
+        }
+      }
+      return chordHits >= 1 && (chordHits / tokens.length) >= 0.7;
+    },
+
+    combineChordAndLyric: function (chordLine, lyricLine) {
+      const matches = [];
+      const tokenRe = /\S+/g;
+      let m;
+      while ((m = tokenRe.exec(chordLine)) !== null) {
+        const cleanTok = m[0].replace(/^[(\[]+|[)\],.]+$/g, '');
+        if (ChordEngine.CHORD_TOKEN_RE.test(cleanTok)) {
+          matches.push({ chord: cleanTok, pos: m.index });
+        }
+      }
+      if (matches.length === 0) return lyricLine;
+
+      let out = '';
+      let cursor = 0;
+      const cleanLyric = String(lyricLine || '');
+      for (let i = 0; i < matches.length; i++) {
+        const targetPos = Math.min(matches[i].pos, cleanLyric.length);
+        if (targetPos > cursor) {
+          out += cleanLyric.slice(cursor, targetPos);
+          cursor = targetPos;
+        }
+        out += '[' + matches[i].chord + ']';
+      }
+      if (cursor < cleanLyric.length) {
+        out += cleanLyric.slice(cursor);
+      }
+      return out.trim();
+    },
+
+    /**
+     * Parses pasted text (supports Select All from Ultimate Guitar / ChordTela or ChordPro)
+     * and aligns extracted chords to existing LRC lyric lines.
+     */
+    alignPastedChords: function (rawText, targetLines) {
+      const rawRows = String(rawText || '').replace(/\r/g, '').split('\n');
+      const extracted = []; // { normText, words, chordPro }
+
+      for (let i = 0; i < rawRows.length; i++) {
+        const line = rawRows[i];
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+
+        // ChordPro inline line e.g. "[C]Dari ke[G]jauhan"
+        if (/\[[A-G][^\]]*\]/.test(trimmed) && !/^\[(?:verse|chorus|intro|outro|bridge|pre-chorus|reff|interlude)[^\]]*\]$/i.test(trimmed)) {
+          const plain = trimmed.replace(/\[[^\]]+\]/g, '').trim();
+          const norm = LrcParser.normalizeText(plain);
+          if (norm) {
+            extracted.push({ normText: norm, words: LrcParser.tokenize(norm), chordPro: trimmed });
+          }
+          continue;
+        }
+
+        // Standard 2-line format: chord line above lyric line
+        if (ChordEngine.isChordLine(line)) {
+          let nextIdx = i + 1;
+          while (nextIdx < rawRows.length && !rawRows[nextIdx].trim()) {
+            nextIdx++;
+          }
+          if (nextIdx < rawRows.length && !ChordEngine.isChordLine(rawRows[nextIdx])) {
+            const lyricCandidate = rawRows[nextIdx].trim();
+            const norm = LrcParser.normalizeText(lyricCandidate);
+            if (norm && !/^(verse|chorus|intro|outro|bridge|capo|tuning|chords|strumming|tab|ultimate guitar)/i.test(norm)) {
+              extracted.push({
+                normText: norm,
+                words: LrcParser.tokenize(norm),
+                chordPro: ChordEngine.combineChordAndLyric(line, lyricCandidate)
+              });
+              i = nextIdx;
+            }
+          }
+        }
+      }
+
+      if (extracted.length === 0) return 0;
+
+      // Align extracted chorded lines sequentially onto targetLines
+      let matchedCount = 0;
+      let searchFrom = 0;
+
+      for (let t = 0; t < targetLines.length; t++) {
+        const target = targetLines[t];
+        if (!target.words || target.words.length === 0) continue;
+
+        let bestExtIdx = -1;
+        let bestScore = 0;
+        const limit = Math.min(extracted.length, searchFrom + 12);
+
+        for (let e = searchFrom; e < limit; e++) {
+          const ext = extracted[e];
+          const lcs = LyricMatcher.lcsLength(target.words, ext.words);
+          const ratio = lcs / Math.max(target.words.length, ext.words.length);
+          if (ratio > bestScore) {
+            bestScore = ratio;
+            bestExtIdx = e;
+          }
+        }
+
+        // Fallback full scan if sequential window missed (e.g. skipped intro/chorus)
+        if (bestScore < 0.55) {
+          for (let e2 = 0; e2 < extracted.length; e2++) {
+            const ext2 = extracted[e2];
+            const lcs2 = LyricMatcher.lcsLength(target.words, ext2.words);
+            const ratio2 = lcs2 / Math.max(target.words.length, ext2.words.length);
+            if (ratio2 > bestScore) {
+              bestScore = ratio2;
+              bestExtIdx = e2;
+            }
+          }
+        }
+
+        if (bestExtIdx !== -1 && bestScore >= 0.50) {
+          target.chordPro = extracted[bestExtIdx].chordPro;
+          matchedCount++;
+          if (bestExtIdx >= searchFrom) {
+            searchFrom = bestExtIdx + 1;
+          }
+        }
+      }
+
+      return matchedCount;
+    },
 
     transposeSingle: function (chord, semitones) {
       if (!chord || !semitones) return chord;
@@ -3075,8 +3254,8 @@
     state.transposeSemitones = 0;
     state.chordKey = '';
     state.showChords = true;
-    dom.chordKeyBadge.classList.add('hidden');
-    dom.chordToolbar.classList.add('hidden');
+    dom.chordFallbackBox.classList.add('hidden');
+    dom.chordPasteInput.value = '';
     dom.btnToggleChords.textContent = 'Sembunyikan';
 
     const parsed = LrcParser.parse(track.syncedLyrics, track.plainLyrics);
@@ -3107,8 +3286,22 @@
     dom.currentTimeLabel.textContent = '00:00';
     dom.totalTimeLabel.textContent = formatTime(duration);
 
+    const loadedChords = ChordEngine.loadFromLocal(track, state.lines);
+    dom.btnSearchChord.disabled = false;
+    dom.btnPasteChord.disabled = state.lines.length === 0;
+
+    if (loadedChords > 0) {
+      dom.chordStatusBadge.textContent = loadedChords + ' baris';
+      dom.chordStatusBadge.classList.remove('hidden');
+      dom.chordToolbar.classList.remove('hidden');
+      dom.chordStatusText.textContent = 'Chord tersimpan otomatis dimuat.';
+    } else {
+      dom.chordStatusBadge.classList.add('hidden');
+      dom.chordToolbar.classList.add('hidden');
+      dom.chordStatusText.textContent = 'Klik Cari Chord, lalu salin (Select All) dari Ultimate Guitar & tekan Tempel Chord.';
+    }
+
     SyncController.renderLyrics(state.lines);
-    dom.btnGenerateChords.disabled = state.lines.length === 0;
     if (state.lines.length > 0) {
       SyncController.setActiveLine(0, true);
     }
@@ -3247,54 +3440,66 @@
     dom.btnNextLine.addEventListener('click', SyncController.nextLine);
     dom.btnResetSync.addEventListener('click', SyncController.resetSync);
 
-    // Chord AI (Groq) controls
-    try {
-      const savedGasUrl = localStorage.getItem('lyricsync_gas_url');
-      if (savedGasUrl) dom.gasUrlInput.value = savedGasUrl;
-    } catch (e) {}
+    // Chord Gitar (Ultimate Guitar + Clipboard / Fallback Paste)
+    function applyPastedChordText(rawText) {
+      if (!state.currentTrack || !state.lines.length) return;
+      const count = ChordEngine.alignPastedChords(rawText, state.lines);
+      if (count === 0) {
+        showAlert(
+          'Chord Tidak Cocok dengan Lirik',
+          'Pastikan teks yang disalin berisi chord di atas lirik lagu yang sedang dibuka.',
+          'warning'
+        );
+        return;
+      }
 
-    dom.gasUrlInput.addEventListener('change', function () {
-      try {
-        localStorage.setItem('lyricsync_gas_url', dom.gasUrlInput.value.trim());
-      } catch (e) {}
+      ChordEngine.saveToLocal(state.currentTrack, state.lines);
+      state.transposeSemitones = 0;
+      state.showChords = true;
+      dom.chordStatusBadge.textContent = count + ' baris';
+      dom.chordStatusBadge.classList.remove('hidden');
+      dom.chordToolbar.classList.remove('hidden');
+      dom.chordFallbackBox.classList.add('hidden');
+      dom.chordStatusText.textContent = 'Berhasil memasang chord pada ' + count + ' baris lirik.';
+      dom.btnToggleChords.textContent = 'Sembunyikan';
+
+      const prevIdx = state.activeLineIndex;
+      state.activeLineIndex = -1;
+      SyncController.renderLyrics(state.lines);
+      if (prevIdx >= 0) SyncController.setActiveLine(prevIdx, true);
+    }
+
+    dom.btnSearchChord.addEventListener('click', function () {
+      if (!state.currentTrack) return;
+      const q = (state.currentTrack.artist ? state.currentTrack.artist + ' ' : '') + state.currentTrack.title;
+      const ugUrl = 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(q.trim());
+      window.open(ugUrl, '_blank', 'noopener');
     });
 
-    dom.btnGenerateChords.addEventListener('click', async function () {
+    dom.btnPasteChord.addEventListener('click', async function () {
       if (!state.currentTrack || !state.lines.length) return;
-      dom.btnGenerateChords.disabled = true;
-      dom.btnGenerateChords.textContent = 'Menyusun Chord...';
-      try {
-        const linesText = state.lines.map(function (l) { return l.text; });
-        const res = await ApiClient.generateChords(state.currentTrack.title, state.currentTrack.artist, linesText);
-        if (!res || !res.ok || !Array.isArray(res.chords)) {
-          showAlert('Gagal Menyusun Chord AI', (res && res.message) || 'Tidak dapat menyusun chord.', 'warning');
-          return;
-        }
-        res.chords.forEach(function (item) {
-          if (item && typeof item.index === 'number' && state.lines[item.index] && item.chordLine) {
-            state.lines[item.index].chordPro = item.chordLine;
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const clipText = await navigator.clipboard.readText();
+          if (clipText && clipText.trim()) {
+            applyPastedChordText(clipText);
+            return;
           }
-        });
-        state.chordKey = res.key || '';
-        state.transposeSemitones = 0;
-        state.showChords = true;
-        if (state.chordKey) {
-          dom.chordKeyBadge.textContent = 'Key: ' + state.chordKey;
-          dom.chordKeyBadge.classList.remove('hidden');
+          dom.chordStatusText.textContent = 'Clipboard kosong. Salin chord terlebih dahulu atau tempel di kotak di bawah.';
+        } catch (err) {
+          dom.chordStatusText.textContent = 'Izin clipboard diblokir browser. Tempel manual di kotak di bawah:';
         }
-        dom.chordToolbar.classList.remove('hidden');
-        dom.btnToggleChords.textContent = 'Sembunyikan';
-
-        const prevIdx = state.activeLineIndex;
-        state.activeLineIndex = -1;
-        SyncController.renderLyrics(state.lines);
-        if (prevIdx >= 0) SyncController.setActiveLine(prevIdx, true);
-      } catch (err) {
-        showAlert('Gagal Menyusun Chord AI', (err && err.message) || 'Kesalahan saat menghubungi Apps Script.', 'error');
-      } finally {
-        dom.btnGenerateChords.disabled = false;
-        dom.btnGenerateChords.textContent = 'Buat Chord AI';
+      } else {
+        dom.chordStatusText.textContent = 'Tempel manual chord + lirik di kotak di bawah:';
       }
+      dom.chordFallbackBox.classList.remove('hidden');
+      dom.chordPasteInput.focus();
+    });
+
+    dom.btnApplyPastedChord.addEventListener('click', function () {
+      const val = dom.chordPasteInput.value;
+      if (!val || !val.trim()) return;
+      applyPastedChordText(val);
     });
 
     function rerenderChordsKeepLine() {
@@ -3306,23 +3511,30 @@
 
     dom.btnTransposeDown.addEventListener('click', function () {
       state.transposeSemitones -= 1;
-      if (state.chordKey) {
-        dom.chordKeyBadge.textContent = 'Key: ' + ChordEngine.transposeSingle(state.chordKey, state.transposeSemitones);
-      }
+      dom.chordStatusBadge.textContent = (state.transposeSemitones >= 0 ? '+' : '') + state.transposeSemitones + ' st';
       rerenderChordsKeepLine();
     });
 
     dom.btnTransposeUp.addEventListener('click', function () {
       state.transposeSemitones += 1;
-      if (state.chordKey) {
-        dom.chordKeyBadge.textContent = 'Key: ' + ChordEngine.transposeSingle(state.chordKey, state.transposeSemitones);
-      }
+      dom.chordStatusBadge.textContent = (state.transposeSemitones >= 0 ? '+' : '') + state.transposeSemitones + ' st';
       rerenderChordsKeepLine();
     });
 
     dom.btnToggleChords.addEventListener('click', function () {
       state.showChords = !state.showChords;
       dom.btnToggleChords.textContent = state.showChords ? 'Sembunyikan' : 'Tampilkan';
+      rerenderChordsKeepLine();
+    });
+
+    dom.btnClearChords.addEventListener('click', function () {
+      if (!state.currentTrack) return;
+      ChordEngine.clearLocal(state.currentTrack);
+      state.lines.forEach(function (l) { delete l.chordPro; });
+      state.transposeSemitones = 0;
+      dom.chordStatusBadge.classList.add('hidden');
+      dom.chordToolbar.classList.add('hidden');
+      dom.chordStatusText.textContent = 'Chord dihapus. Klik Cari Chord untuk memasang ulang.';
       rerenderChordsKeepLine();
     });
 
