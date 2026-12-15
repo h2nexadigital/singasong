@@ -1092,7 +1092,11 @@
   }
 
   body.karaoke-mode .player-panel .lyrics-viewport {
-    padding: 34vh 60px 44vh 14px;
+    padding: 22vh 60px 52vh 14px;
+  }
+
+  body.karaoke-mode .lyrics-scroll-controls {
+    top: 34%;
   }
 
   body.karaoke-mode .lyric-line {
@@ -3072,7 +3076,8 @@
         const vp = dom.lyricsViewport;
         const vpRect = vp.getBoundingClientRect();
         const elRect = activeEl.getBoundingClientRect();
-        const targetTop = vp.scrollTop + (elRect.top - vpRect.top) - (vp.clientHeight / 2) + (elRect.height / 2);
+        const anchorRatio = state.karaokeMode ? 0.34 : 0.5;
+        const targetTop = vp.scrollTop + (elRect.top - vpRect.top) - (vp.clientHeight * anchorRatio) + (elRect.height / 2);
         vp.scrollTo({
           top: Math.max(0, targetTop),
           behavior: 'smooth'
